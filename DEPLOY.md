@@ -108,7 +108,7 @@ By default any site may call the API. To allow only your GitHub Pages site:
 Space → **Settings** → **Variables and secrets** → add a variable:
 
 ```
-ALLOWED_ORIGINS = https://<your-github-username>.github.io
+ALLOWED_ORIGINS = https://rehanix71.github.io
 ```
 
 The Space restarts and now rejects calls from other sites.
@@ -136,7 +136,7 @@ git init                      # if not already a git repo
 git add .
 git commit -m "PhishGuard site + model"
 git branch -M main
-git remote add origin https://github.com/<your-github-username>/<repo>.git
+git remote add origin https://github.com/rehanix71/phishguard.git
 git push -u origin main
 ```
 
@@ -151,7 +151,7 @@ file (GitHub shows a warning but accepts it); the website itself does not need i
 4. After a minute your site is at:
 
 ```
-https://<your-github-username>.github.io/<repo>/
+https://rehanix71.github.io/phishguard/
 ```
 
 ### B4. Test end to end
