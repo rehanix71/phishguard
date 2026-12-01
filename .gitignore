@@ -1,0 +1,10 @@
+# Personal progress notes (not for GitHub)
+PROGRESS.md
+app/.venv/
+
+# Large dataset file (download from UCI, see Dataset_Information.txt)
+Dataset/*.csv
+
+# Python cache files
+__pycache__/
+*.pyc

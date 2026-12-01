@@ -1,0 +1,9 @@
+# Libraries needed to RUN the API (used by the Dockerfile).
+# scikit-learn / numpy / joblib must match the versions used for training,
+# otherwise the saved model may not load.
+fastapi==0.165.0
+uvicorn==0.55.0
+scikit-learn==1.9.1
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
