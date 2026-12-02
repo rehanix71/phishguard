@@ -34,6 +34,7 @@ def test_bad_input_rejected():
     "https://checklure-git-main-rehanix71.vercel.app",  # Vercel preview build
     "http://127.0.0.1:5500",                           # Live Server
     "http://localhost:8080",
+    "chrome-extension://abcdefghijklmnopabcdefghijklmnop",  # the browser extension
 ])
 def test_cors_allows_site_and_localhost(origin):
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
@@ -48,6 +49,10 @@ def test_cors_allows_site_and_localhost(origin):
     "https://example.com",
     "https://checklure.vercel.app.evil.com",
     "http://localhost.evil.com",
+    "chrome-extension://short",                           # not a real extension id
+    "chrome-extension://abcdefghijklmnopabcdefghijklmnopq",  # 33 letters
+    "chrome-extension://zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",   # ids only use letters a-p
+    "chrome-extension://abcdefghijklmnopabcdefghijklmnop.evil.com",
 ])
 def test_cors_blocks_other_sites(origin):
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
@@ -111,3 +116,13 @@ def test_shared_hosting_falls_back_to_model():
     r = check("https://secure-update-account.weebly.com")
     assert r["verdict_source"] == "model"
     assert any(w["id"] == "shared_hosting" for w in r["warnings"])
+
+
+def test_cors_extension_id_from_chrome():
+    """A real-looking id: Chrome builds extension ids from the letters a to p."""
+    import hashlib
+    digest = hashlib.sha256(b"/home/user/lurelens/extension").hexdigest()[:32]
+    ext_id = "".join(chr(ord("a") + int(c, 16)) for c in digest)
+    origin = "chrome-extension://" + ext_id
+    r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
+    assert r.headers.get("access-control-allow-origin") == origin

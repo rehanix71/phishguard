@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LureLens</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="icons.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header class="head">
+    <span class="brand"><span data-icon="scan-line"></span>LureLens</span>
+    <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch to light mode">
+      <span class="theme-dark-only" data-icon="sun"></span>
+      <span class="theme-light-only" data-icon="moon"></span>
+    </button>
+  </header>
+
+  <main>
+    <form class="checker" id="checkForm" autocomplete="off">
+      <label for="urlInput" class="caption" id="urlCaption">This page</label>
+      <div class="checker-row">
+        <input id="urlInput" class="checker-input" type="text" spellcheck="false"
+               placeholder="https://example.com/login" required>
+        <button class="btn" id="checkBtn" type="submit"><span data-icon="search"></span>Check</button>
+      </div>
+      <p class="note" id="note" hidden></p>
+    </form>
+
+    <p class="status" id="status" role="status" hidden></p>
+
+    <!-- Filled by popup.js; API text always goes in with textContent -->
+    <article class="result" id="result" hidden aria-live="polite">
+      <div class="result-head">
+        <span class="verdict" id="verdict"></span>
+        <span class="result-host mono" id="resultHost"></span>
+      </div>
+      <p class="result-meta" id="resultMeta"></p>
+
+      <h2 class="list-title">Top reasons</h2>
+      <ul class="reasons" id="reasons"></ul>
+
+      <div id="warningsBlock" hidden>
+        <h2 class="list-title">Warnings</h2>
+        <ul class="warnings" id="warnings"></ul>
+      </div>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <a href="https://checklure.vercel.app" target="_blank" rel="noopener">LureLens website<span data-icon="external-link"></span></a>
+    <span>A second opinion, not a security product.</span>
+  </footer>
+</body>
+</html>
