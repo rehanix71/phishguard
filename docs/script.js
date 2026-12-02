@@ -156,12 +156,14 @@ async function checkUrl(url) {
 }
 
 function showResult(data) {
-  const isPhish = data.label === "phishing";
-  const percent = Math.round(data.phishing_probability * 100);
+  // API v3: verdict is "safe" | "suspicious" | "likely_phishing"
+  const isPhish = data.verdict !== "safe";
+  const percent = Math.round(data.model.phishing_probability * 100);
+  const badgeText = { safe: "Looks safe", suspicious: "Suspicious", likely_phishing: "Likely phishing" };
 
   // Badge: text + color
   const badge = document.getElementById("resultBadge");
-  badge.textContent = isPhish ? "Phishing" : "Looks legitimate";
+  badge.textContent = badgeText[data.verdict];
   badge.className = "result-badge " + (isPhish ? "is-phish" : "is-legit");
   document.getElementById("resultHost").textContent = data.host;
 
@@ -174,10 +176,10 @@ function showResult(data) {
   // Reasons list
   const list = document.getElementById("resultReasons");
   list.innerHTML = ""; // clear the previous result
-  if (data.reasons.length === 0) {
+  if (data.model.reasons.length === 0) {
     list.innerHTML = "<li>No single strong reason; the decision is spread across features.</li>";
   }
-  data.reasons.forEach((reason) => {
+  data.model.reasons.forEach((reason) => {
     const sign = reason.effect >= 0 ? "+" : "";
     const li = document.createElement("li");
     li.innerHTML =

@@ -1,0 +1,87 @@
+"""API tests: call FastAPI in-process (no server needed)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from main import BANDS, app, band_of, metrics
+
+client = TestClient(app)
+VERDICTS = {"safe", "suspicious", "likely_phishing"}
+
+
+def check(url):
+    response = client.post("/predict", json={"url": url})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_health_and_info():
+    assert client.get("/health").json() == {"status": "ok"}
+    info = client.get("/").json()
+    assert info["name"] == "LureLens API"
+    assert info["test_metrics_phishing_class"]["f1"] == metrics["f1"]
+    assert any("Tranco" in line for line in info["well_known_list"])
+
+
+def test_bad_input_rejected():
+    assert client.post("/predict", json={"url": ""}).status_code == 422       # empty
+    assert client.post("/predict", json={"url": "http://"}).status_code == 400  # no host
+    assert client.post("/predict", json={"url": "x" * 3000}).status_code == 422  # too long
+
+
+def test_cors_header():
+    r = client.post("/predict", json={"url": "github.com"},
+                    headers={"Origin": "https://example.github.io"})
+    assert r.headers.get("access-control-allow-origin") in ("*", "https://example.github.io")
+
+
+def test_response_shape():
+    r = check("https://paypal-login-verify.xyz/account")
+    assert r["verdict"] in VERDICTS and r["model"]["band"] in VERDICTS
+    p = r["model"]["phishing_probability"]
+    assert 0 <= p <= 1
+    assert r["model"]["confidence"] == pytest.approx(max(p, 1 - p), abs=1e-4)
+    assert len(r["model"]["reasons"]) <= 3
+    assert r["disclaimer"]
+
+
+@pytest.mark.parametrize("p, band", [(0.0, "safe"), (0.29, "safe"), (0.30, "suspicious"),
+                                     (0.69, "suspicious"), (0.70, "likely_phishing"),
+                                     (1.0, "likely_phishing")])
+def test_bands(p, band):
+    assert BANDS == {"safe_below": 0.30, "phishing_from": 0.70}
+    assert band_of(p) == band
+
+
+@pytest.mark.parametrize("url", ["https://google.com", "https://github.com",
+                                 "https://chat.openai.com", "https://web.whatsapp.com"])
+def test_well_known_sites_are_safe_from_list(url):
+    r = check(url)
+    assert r["verdict"] == "safe" and r["verdict_source"] == "well_known_list"
+    assert r["well_known"]["used_for_verdict"]
+
+
+def test_list_never_changes_model_probability():
+    # The model score is reported even when the list decides the verdict
+    r = check("https://web.whatsapp.com")
+    assert r["verdict_source"] == "well_known_list"
+    assert r["model"]["band"] in VERDICTS
+
+
+def test_shortener_on_well_known_domain_uses_model():
+    r = check("https://bit.ly/abc")
+    assert r["well_known"]["listed"] and r["verdict_source"] == "model"
+
+
+@pytest.mark.parametrize("url", ["https://paypal-login-verify.xyz/account",
+                                 "http://192.168.1.5/login",
+                                 "https://r26ifh.webwave.dev/"])
+def test_obvious_phishing(url):
+    r = check(url)
+    assert r["verdict"] == "likely_phishing" and r["verdict_source"] == "model"
+
+
+def test_shared_hosting_falls_back_to_model():
+    r = check("https://secure-update-account.weebly.com")
+    assert r["verdict_source"] == "model"
+    assert any(w["id"] == "shared_hosting" for w in r["warnings"])

@@ -15,7 +15,7 @@ COPY --chown=user requirements.txt .
 RUN pip install --no-cache-dir --upgrade -r requirements.txt
 
 # Copy the API code and the trained model
-COPY --chown=user features.py main.py ./
+COPY --chown=user features.py rules.py main.py ./
 COPY --chown=user model/ ./model/
 
 EXPOSE 7860

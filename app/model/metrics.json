@@ -1,13 +1,59 @@
 {
-  "precision": 0.75554,
-  "recall": 0.74072,
-  "f1": 0.74806,
-  "pr_auc": 0.86277,
-  "phishing_missed": 6500,
-  "false_alarms": 6008,
+  "model": "hist_gradient_boosting",
+  "split": "grouped by registered domain, 60/10/30, stratified, random_state 42",
+  "precision": 0.94968,
+  "recall": 0.70766,
+  "f1": 0.811,
+  "pr_auc": 0.9014,
+  "phishing_missed": 7329,
+  "false_alarms": 940,
   "test_rows": 65507,
-  "test_phishing": 25069,
-  "test_legitimate": 40438,
+  "test_phishing": 25070,
+  "test_legitimate": 40437,
+  "calibration": {
+    "method": "none",
+    "validation_cv_brier": {
+      "none": 0.10167,
+      "sigmoid": 0.10168,
+      "isotonic": 0.10197
+    },
+    "brier_before": 0.09805,
+    "brier_after": 0.09805,
+    "ece_before": 0.00618,
+    "ece_after": 0.00618
+  },
+  "bands": {
+    "thresholds": {
+      "safe_below": 0.3,
+      "phishing_from": 0.7
+    },
+    "safe": {
+      "hosts": 42611,
+      "share_of_test": 0.6505,
+      "really_phishing": 0.1361
+    },
+    "suspicious": {
+      "hosts": 5606,
+      "share_of_test": 0.0856,
+      "really_phishing": 0.416
+    },
+    "likely_phishing": {
+      "hosts": 17290,
+      "share_of_test": 0.2639,
+      "really_phishing": 0.9796
+    }
+  },
+  "candidates_validation": {
+    "random_forest": {
+      "val_pr_auc": 0.89048,
+      "size_mb": 30.03
+    },
+    "hist_gradient_boosting": {
+      "val_pr_auc": 0.89722,
+      "size_mb": 0.37
+    }
+  },
+  "model_file_mb": 0.38,
   "versions": {
     "python": "3.12.3",
     "scikit-learn": "1.9.1"

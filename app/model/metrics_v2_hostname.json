@@ -1,0 +1,15 @@
+{
+  "precision": 0.75554,
+  "recall": 0.74072,
+  "f1": 0.74806,
+  "pr_auc": 0.86277,
+  "phishing_missed": 6500,
+  "false_alarms": 6008,
+  "test_rows": 65507,
+  "test_phishing": 25069,
+  "test_legitimate": 40438,
+  "versions": {
+    "python": "3.12.3",
+    "scikit-learn": "1.9.1"
+  }
+}

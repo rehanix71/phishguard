@@ -12,8 +12,9 @@ into the frontend.
 Browser ──► GitHub Pages (docs/)  ──fetch──►  Hugging Face Space (app/)  ──►  Random Forest model
 ```
 
-> Note: the trained model `app/model/phishguard_rf.joblib` is about **61 MB**.
-> GitHub warns above 50 MB, and Hugging Face needs **Git LFS** for it (below).
+> Note (v3, LureLens): the model is now `app/model/lurelens_model.joblib`, about **0.4 MB**,
+> so **Git LFS is no longer needed** (skip step A3). The API also needs `rules.py` and the two
+> list files in `app/model/`. This guide will be rewritten in the deploy step.
 
 ---
 
@@ -68,10 +69,9 @@ cp /media/r7/R/project/Phishing/app/Dockerfile .
 cp /media/r7/R/project/Phishing/app/requirements.txt .
 cp /media/r7/R/project/Phishing/app/features.py .
 cp /media/r7/R/project/Phishing/app/main.py .
+cp /media/r7/R/project/Phishing/app/rules.py .
 mkdir -p model
-cp /media/r7/R/project/Phishing/app/model/phishguard_rf.joblib model/
-cp /media/r7/R/project/Phishing/app/model/url_stats.json      model/
-cp /media/r7/R/project/Phishing/app/model/metrics.json        model/
+cp /media/r7/R/project/Phishing/app/model/* model/
 # add the README.md header from step A2 into this folder too
 
 # 3. Track the big model file with LFS
