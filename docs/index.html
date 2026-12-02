@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LureLens | Phishing URL checker</title>
-  <meta name="description" content="Paste a link and LureLens tells you if it looks like phishing, why, and how sure it is.">
+  <meta name="description" content="Paste a link and LureLens tells you if it looks like phishing, and why.">
   <meta name="author" content="Muhammad Rehan">
 
   <!-- Plus Jakarta Sans (headings), Inter (body), JetBrains Mono (URLs and numbers only) -->
@@ -33,9 +33,6 @@
     <div class="container nav-inner">
       <a class="brand" href="#top"><i data-lucide="scan-line" class="icon"></i>LureLens</a>
       <nav class="nav-links" aria-label="Main">
-        <a href="#how" class="hide-sm">How it works</a>
-        <a href="#model" class="hide-sm">Model &amp; limits</a>
-        <a href="#about" class="hide-sm">About</a>
         <a href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener" aria-label="GitHub repository">
           <i data-lucide="github" class="icon"></i>
         </a>
@@ -53,10 +50,10 @@
     <section class="hero">
       <div class="container">
         <h1>Check a link before you click it.</h1>
-        <p class="hero-sub">Paste a URL. LureLens tells you if it looks like phishing, how sure it is, and why.</p>
+        <p class="hero-sub">Paste a URL to see if it looks like phishing, and why.</p>
 
         <form class="checker" id="checkForm" autocomplete="off">
-          <label for="urlInput" class="eyebrow">URL to check</label>
+          <label for="urlInput" class="sr-only">URL to check</label>
           <div class="checker-row">
             <i data-lucide="link" class="icon"></i>
             <input id="urlInput" class="checker-input" type="text" spellcheck="false"
@@ -67,14 +64,10 @@
           </div>
           <div class="examples">
             <span class="muted">Try:</span>
-            <button type="button" class="chip" data-url="https://github.com">
-              <i data-lucide="shield-check" class="icon chip-safe"></i>github.com</button>
-            <button type="button" class="chip" data-url="https://en.wikipedia.org/wiki/Phishing">
-              <i data-lucide="shield-check" class="icon chip-safe"></i>en.wikipedia.org/wiki/Phishing</button>
-            <button type="button" class="chip" data-url="https://paypal-login-verify.xyz/account">
-              <i data-lucide="shield-x" class="icon chip-danger"></i>paypal-login-verify.xyz/account</button>
-            <button type="button" class="chip" data-url="https://r26ifh.webwave.dev/">
-              <i data-lucide="shield-x" class="icon chip-danger"></i>r26ifh.webwave.dev</button>
+            <button type="button" class="chip" data-url="https://github.com">github.com</button>
+            <button type="button" class="chip" data-url="https://en.wikipedia.org/wiki/Phishing">wikipedia.org</button>
+            <button type="button" class="chip" data-url="https://paypal-login-verify.xyz/account">paypal-login-verify.xyz</button>
+            <button type="button" class="chip" data-url="https://r26ifh.webwave.dev/">r26ifh.webwave.dev</button>
           </div>
           <p class="status" id="status" role="status" hidden></p>
         </form>
@@ -85,199 +78,40 @@
             <span class="verdict" id="verdict"></span>
             <span class="result-host mono" id="resultHost"></span>
           </header>
-          <p class="result-summary" id="summary"></p>
+          <p class="result-meta muted" id="resultMeta"></p>
 
-          <div class="stats">
-            <div class="stat">
-              <span class="stat-label">Phishing probability</span>
-              <span class="stat-value mono" id="probValue"></span>
-            </div>
-            <div class="stat">
-              <span class="stat-label">Model confidence</span>
-              <span class="stat-value mono" id="confValue"></span>
-            </div>
-            <div class="stat">
-              <span class="stat-label">Verdict from</span>
-              <span class="stat-value stat-text" id="sourceValue"></span>
-            </div>
+          <h2 class="list-title">Top reasons</h2>
+          <ul class="reasons" id="reasons"></ul>
+
+          <div id="warningsBlock" hidden>
+            <h2 class="list-title">Warnings</h2>
+            <ul class="warnings" id="warnings"></ul>
           </div>
-
-          <!-- Probability bar with the two band limits (30% and 70%) -->
-          <div class="meter" aria-hidden="true">
-            <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
-            <div class="meter-scale mono">
-              <span>0</span><span style="left:30%">30</span><span style="left:70%">70</span><span>100</span>
-            </div>
-            <div class="meter-bands"><span>safe</span><span>suspicious</span><span>likely phishing</span></div>
-          </div>
-
-          <div class="result-cols">
-            <div>
-              <h3 class="list-title"><i data-lucide="lightbulb" class="icon"></i>Top reasons (model)</h3>
-              <ul class="reasons" id="reasons"></ul>
-            </div>
-            <div>
-              <h3 class="list-title"><i data-lucide="list-checks" class="icon"></i>Warnings (rules)</h3>
-              <ul class="warnings" id="warnings"></ul>
-            </div>
-          </div>
-          <p class="result-note muted" id="disclaimer"></p>
-        </article>
-
-        <!-- ===== EXPLAIN PANEL: chart of feature contributions (filled by script.js) ===== -->
-        <article class="explain" id="explain" hidden>
-          <h3 class="list-title"><i data-lucide="chart-bar" class="icon"></i><span id="explainTitle">Why the model gave this score</span></h3>
-          <p class="explain-help muted">Each bar is one hostname feature. We swap it for a typical value and
-            measure how much the phishing score changes. <span class="key key-up">Right: towards phishing</span>
-            <span class="key key-down">Left: towards safe</span></p>
-          <div class="chart" id="chart" role="img" aria-label="Feature contributions"></div>
-          <p class="explain-help muted">An approximate “what-if” explanation, not an exact breakdown.
-            The rule-based warnings are not part of this chart.</p>
         </article>
       </div>
-    </section>
-
-    <!-- ===== STATS STRIP (real values: UCI dataset page, app/model/metrics*.json) ===== -->
-    <section class="stats-strip" aria-label="Key numbers">
-      <div class="container strip">
-        <div class="strip-item"><span class="strip-value mono">235,795</span><span class="strip-label">URLs in the PhiUSIIL dataset</span></div>
-        <div class="strip-item"><span class="strip-value mono">17</span><span class="strip-label">hostname features the model reads</span></div>
-        <div class="strip-item"><span class="strip-value mono">0.901</span><span class="strip-label">PR-AUC on unseen domains</span></div>
-        <div class="strip-item"><span class="strip-value mono">0.811</span><span class="strip-label">F1 on unseen domains</span></div>
-        <div class="strip-item"><span class="strip-value mono">6,008 <span class="arrow-sep">→</span> 940</span><span class="strip-label">false alarms, previous model → now*</span></div>
-      </div>
-      <p class="container strip-note muted">* Each model on its own test set of 65,507 hostnames; the newer test set holds only domains the model never saw, which is harder.</p>
     </section>
 
     <!-- ===== HOW IT WORKS ===== -->
     <section class="section" id="how">
       <div class="container">
-        <p class="eyebrow">How it works</p>
-        <h2>From link to verdict in four steps.</h2>
-        <p class="section-lead">The model and the rules look at different things, and neither one changes the other.
-          You always see which of them decided.</p>
-
+        <h2 class="section-title">How it works</h2>
         <ol class="steps">
           <li class="step">
-            <span class="step-num mono">01</span>
-            <i data-lucide="link" class="icon step-icon"></i>
-            <h3>URL in</h3>
-            <p class="muted">You paste a link. It is checked by the LureLens API and is not saved on the server.</p>
+            <i data-lucide="link" class="icon"></i>
+            <h3>Paste a link</h3>
+            <p class="muted">The URL is checked by the LureLens API and not stored.</p>
           </li>
           <li class="step">
-            <span class="step-num mono">02</span>
-            <i data-lucide="scan-line" class="icon step-icon"></i>
-            <h3>Features extracted</h3>
-            <p class="muted">The hostname is split into subdomain, name and ending (Public Suffix List), then turned
-              into 17 numbers: length, digits, hyphens, how random the name looks, and more.</p>
+            <i data-lucide="scale" class="icon"></i>
+            <h3>Two checks</h3>
+            <p class="muted">A machine learning model reads the hostname. Simple rules read the whole URL.</p>
           </li>
           <li class="step">
-            <span class="step-num mono">03</span>
-            <i data-lucide="scale" class="icon step-icon"></i>
-            <h3>Model + rules</h3>
-            <p class="muted">A gradient boosting model gives a phishing probability. Separate rules read the whole URL
-              for brand names on the wrong domain, look-alikes, shorteners and redirects. Popular sites are matched
-              against the Tranco top 10,000.</p>
-          </li>
-          <li class="step">
-            <span class="step-num mono">04</span>
-            <i data-lucide="shield-check" class="icon step-icon"></i>
-            <h3>Verdict with reasons</h3>
-            <p class="muted">You get a band, the probability, the top 3 reasons, a chart of what pushed the score,
-              and every warning. You always see whether the model or the list decided.</p>
+            <i data-lucide="shield-check" class="icon"></i>
+            <h3>Clear verdict</h3>
+            <p class="muted">Safe, suspicious or likely phishing, with the reasons behind it.</p>
           </li>
         </ol>
-
-        <div class="bands">
-          <div class="band"><span class="band-name safe"><i data-lucide="shield-check" class="icon"></i>Looks safe</span>
-            <span class="mono muted">below 30%</span></div>
-          <div class="band"><span class="band-name suspicious"><i data-lucide="shield-alert" class="icon"></i>Suspicious</span>
-            <span class="mono muted">30% to 70%</span></div>
-          <div class="band"><span class="band-name likely_phishing"><i data-lucide="shield-x" class="icon"></i>Likely phishing</span>
-            <span class="mono muted">70% and above</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== RESEARCH (one line) ===== -->
-    <section class="section research-line" id="research">
-      <div class="container">
-        <p class="muted">Builds on a university group project on PhiUSIIL phishing detection.</p>
-      </div>
-    </section>
-
-    <!-- ===== MODEL & LIMITS (numbers: app/model/metrics.json) ===== -->
-    <section class="section" id="model">
-      <div class="container">
-        <p class="eyebrow">Model &amp; limits</p>
-        <h2>Honest numbers, and where they stop.</h2>
-        <p class="section-lead">Tested on 65,507 hostnames from registered domains the model never saw during
-          training (PhiUSIIL dataset). These are test-set numbers, not real-world accuracy.</p>
-
-        <div class="metrics">
-          <div class="metric"><span class="metric-value mono">0.811</span><span class="metric-label">F1 score</span></div>
-          <div class="metric"><span class="metric-value mono">0.901</span><span class="metric-label">PR-AUC</span></div>
-          <div class="metric"><span class="metric-value mono">95%</span><span class="metric-label">of “phishing” calls were right (precision)</span></div>
-          <div class="metric"><span class="metric-value mono">71%</span><span class="metric-label">of phishing hosts were caught (recall)</span></div>
-        </div>
-
-        <h3>What each band meant on the test set</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Band</th><th>Share of test hosts</th><th>Really phishing</th></tr></thead>
-            <tbody>
-              <tr><td>Looks safe</td><td class="mono">65.1%</td><td class="mono">13.6%</td></tr>
-              <tr><td>Suspicious</td><td class="mono">8.6%</td><td class="mono">41.6%</td></tr>
-              <tr><td>Likely phishing</td><td class="mono">26.4%</td><td class="mono">98.0%</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="muted small">The probabilities are well calibrated on this data: on average a score is off by less
-          than 1 point (expected calibration error 0.006).</p>
-
-        <h3>Limits</h3>
-        <ul class="limits">
-          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>“Looks safe” is not a guarantee.</strong>
-            The model only sees the hostname. A phishing page on a normal-looking or hacked domain looks safe:
-            13.6% of “safe” test hosts were phishing, and about 3 in 10 phishing hosts were missed.</span></li>
-          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>The dataset has a shortcut.</strong>
-            In PhiUSIIL every legitimate URL looks like <span class="mono">https://www.name.tld</span> with no path.
-            A model that saw the full URL scored F1 0.996 but called github.com phishing. That is why LureLens'
-            model uses the hostname only.</span></li>
-          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>Some labels are wrong.</strong>
-            The dataset marks a few big sites as phishing, so the model alone gives chat.openai.com 84%.
-            The well-known list corrects such cases, and the result card always shows which part decided.</span></li>
-          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>The well-known list is a snapshot.</strong>
-            It is the Tranco list of 1 December 2026, and popular sites can still host harmful pages.</span></li>
-          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>Not a security product.</strong>
-            Use LureLens as a second opinion, never as the only reason to trust a link.</span></li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- ===== ABOUT ===== -->
-    <section class="section" id="about">
-      <div class="container about">
-        <div>
-          <p class="eyebrow">About</p>
-          <h2>Built by Muhammad Rehan.</h2>
-          <p class="muted">LureLens checks links for signs of phishing. A small machine learning model reads the
-            hostname, simple rules read the whole URL, and the result always shows which of them decided.</p>
-          <p class="muted">Built with FastAPI, scikit-learn and tldextract on the back end, and plain HTML, CSS and
-            JavaScript on the front end.</p>
-        </div>
-        <div class="about-links">
-          <a class="link-row" href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener">
-            <i data-lucide="github" class="icon"></i>
-            <span><strong>Source code</strong><span class="muted">API, model training, tests and this site</span></span>
-            <i data-lucide="arrow-right" class="icon arrow"></i>
-          </a>
-          <a class="link-row" href="https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset" target="_blank" rel="noopener">
-            <i data-lucide="server" class="icon"></i>
-            <span><strong>Dataset</strong><span class="muted">PhiUSIIL Phishing URL Dataset by A. Prasad &amp; S. Chandra, UCI, CC BY 4.0</span></span>
-            <i data-lucide="arrow-right" class="icon arrow"></i>
-          </a>
-        </div>
       </div>
     </section>
 
@@ -287,8 +121,11 @@
   <footer class="footer">
     <div class="container footer-inner">
       <span class="brand small-brand"><i data-lucide="scan-line" class="icon"></i>LureLens</span>
-      <span class="muted">© 2026 Muhammad Rehan. A second opinion, not a security product.</span>
+      <span class="muted">© 2026 Muhammad Rehan · A second opinion, not a security product.</span>
       <a href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener">GitHub</a>
+      <p class="footer-credit muted">Dataset:
+        <a href="https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset" target="_blank" rel="noopener">PhiUSIIL Phishing URL Dataset</a>
+        by A. Prasad &amp; S. Chandra, UCI, CC BY 4.0.</p>
     </div>
   </footer>
 </body>

@@ -74,11 +74,12 @@ A verdict never relies on colour alone: always show an icon and a text label nex
   `--icon-stroke` in `style.css`. Do not override icon sizes per element.
 - No emoji icons anywhere on the site.
 
-### Page structure (it should feel like a real product)
-1. **Hero** with the URL checker as the main element
-2. **How it works**
-3. **Features**
-4. **Model & limits**: honest. State the dataset shortcut and the real limits. Never present
-   test metrics as real-world accuracy.
-5. **About / Project**, linking the GitHub repository
-6. Clean **footer**
+### Page structure (simple front page)
+1. **Hero**: short headline and the URL checker (with a few example URLs)
+2. **Result card**: verdict, probability and who decided, top reasons, and rule warnings
+   (warnings only when there are any)
+3. **How it works**: 3 short steps
+4. **Footer**: author (Muhammad Rehan), GitHub link and the dataset credit
+
+No stats strip, dataset numbers, Model & limits section, tech stack or long text on the page.
+Metrics and the honest limits live in `README.md`. Never present test metrics as real-world accuracy.

@@ -1,13 +1,12 @@
 /* =========================================================
-   script.js: LureLens page (no frameworks)
-   1) API address  2) Icons + nav  3) Checker form  4) Result card
-   5) Explain chart
+   script.js: LureLens front page (no frameworks)
+   1) API address  2) Icons, nav, theme  3) Checker form  4) Result card
    ========================================================= */
 
 /* ---------- 1) API address ----------
    - On your own computer (localhost, any port, e.g. Live Server) -> the local API on port 8000
    - In GitHub Codespaces (…-5500.app.github.dev) -> the same codespace on port 8000
-   - On the live site                   -> PUBLIC_API_URL (empty until the API is deployed) */
+   - On the live site -> PUBLIC_API_URL (empty until the API is deployed) */
 const PUBLIC_API_URL = "";
 
 function apiBase() {
@@ -22,7 +21,7 @@ function apiBase() {
 }
 const API_URL = apiBase();
 
-/* ---------- 2) Icons + nav ---------- */
+/* ---------- 2) Icons, nav, theme ---------- */
 function drawIcons() {
   if (window.lucide) window.lucide.createIcons();
 }
@@ -32,17 +31,7 @@ drawIcons();
 const nav = document.getElementById("nav");
 window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 8));
 
-// Browser storage can be blocked (private mode), so every use is wrapped
-function store(key, value) {
-  try {
-    if (value === undefined) return localStorage.getItem(key);
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch (e) { /* storage blocked: the page still works, nothing is remembered */ }
-  return null;
-}
-
-// Dark / light toggle (dark by default, choice remembered)
+// Dark / light toggle (dark by default). Storage can be blocked, so it is wrapped.
 const themeBtn = document.getElementById("themeBtn");
 function setThemeLabel() {
   const light = document.documentElement.dataset.theme === "light";
@@ -53,7 +42,10 @@ themeBtn.addEventListener("click", () => {
   const light = root.dataset.theme !== "light";
   if (light) root.dataset.theme = "light";
   else delete root.dataset.theme;
-  store("lurelens-theme", light ? "light" : null);
+  try {
+    if (light) localStorage.setItem("lurelens-theme", "light");
+    else localStorage.removeItem("lurelens-theme");
+  } catch (e) { /* not remembered, page still works */ }
   setThemeLabel();
 });
 setThemeLabel();
@@ -61,6 +53,9 @@ setThemeLabel();
 /* ---------- 3) Checker form ---------- */
 const form = document.getElementById("checkForm");
 const input = document.getElementById("urlInput");
+const statusEl = document.getElementById("status");
+const checkBtn = document.getElementById("checkBtn");
+const resultEl = document.getElementById("result");
 
 // Example chips fill the box and check right away
 document.querySelectorAll(".chip").forEach((chip) => {
@@ -69,10 +64,6 @@ document.querySelectorAll(".chip").forEach((chip) => {
     form.requestSubmit();
   });
 });
-
-const statusEl = document.getElementById("status");
-const checkBtn = document.getElementById("checkBtn");
-const resultEl = document.getElementById("result");
 
 form.addEventListener("submit", (event) => {
   event.preventDefault(); // stay on the page
@@ -124,9 +115,7 @@ const VERDICTS = {
   likely_phishing: { label: "Likely phishing", icon: "shield-x" },
 };
 const SEVERITY_ICON = { high: "octagon-alert", medium: "triangle-alert", low: "info" };
-const pct = (p) => Math.round(p * 100) + "%";
 
-// Small helpers to build elements
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -148,85 +137,39 @@ function showResult(data) {
   verdict.className = "verdict " + data.verdict;
   verdict.replaceChildren(icon(v.icon), v.label);
   document.getElementById("resultHost").textContent = data.host;
-  document.getElementById("summary").textContent = data.summary;
 
-  // Numbers
-  document.getElementById("probValue").textContent = pct(m.phishing_probability);
-  document.getElementById("confValue").textContent = pct(m.confidence);
-  const source = document.getElementById("sourceValue");
-  if (data.verdict_source === "well_known_list") {
-    source.textContent = "Well-known list (Tranco #" + data.well_known.rank.toLocaleString() +
-      "). Model alone: " + VERDICTS[m.band].label.toLowerCase();
-  } else {
-    source.textContent = "Model (hostname only)";
-  }
+  // One short line: probability and who decided
+  const meta = document.getElementById("resultMeta");
+  const source = data.verdict_source === "well_known_list"
+    ? "Decided by the well-known sites list"
+    : "Decided by the model";
+  meta.replaceChildren("Phishing probability ",
+                       el("span", "mono", Math.round(m.phishing_probability * 100) + "%"),
+                       " · " + source);
 
-  // Probability bar, coloured by the model band
-  const fill = document.getElementById("meterFill");
-  fill.style.width = Math.max(2, m.phishing_probability * 100) + "%";
-  fill.style.background = { safe: "var(--safe-fill)", suspicious: "var(--warning-fill)",
-                            likely_phishing: "var(--danger-fill)" }[m.band];
-
-  // Top 3 reasons
+  // Top reasons: the list's reason when the list decided, otherwise the model's top 3
   const reasons = document.getElementById("reasons");
   reasons.replaceChildren();
-  if (m.reasons.length === 0) {
+  if (data.verdict_source === "well_known_list") {
+    reasons.append(el("li", "", data.well_known.domain + " is one of the 10,000 most visited sites (Tranco list)."));
+  } else {
+    m.reasons.forEach((r) => reasons.append(el("li", "", r.text)));
+  }
+  if (!reasons.children.length) {
     reasons.append(el("li", "empty", "No single strong reason; the score is spread across features."));
   }
-  m.reasons.forEach((r) => {
-    const li = el("li");
-    const sign = r.effect >= 0 ? "+" : "−";
-    li.append(el("span", "", r.text),
-              el("span", "effect", sign + Math.abs(Math.round(r.effect * 100)) + " pts"));
-    reasons.append(li);
-  });
 
-  // Rule warnings
+  // Rule warnings: shown only when there are any
   const warnings = document.getElementById("warnings");
   warnings.replaceChildren();
-  if (data.warnings.length === 0) {
-    warnings.append(el("li", "empty", "No rule-based warnings for this URL."));
-  }
   data.warnings.forEach((w) => {
     const li = el("li", w.severity);
-    const text = el("span");
-    text.append(el("span", "sev", w.severity), w.text);
-    li.append(icon(SEVERITY_ICON[w.severity]), text);
+    li.append(icon(SEVERITY_ICON[w.severity]), el("span", "", w.text));
     warnings.append(li);
   });
+  document.getElementById("warningsBlock").hidden = data.warnings.length === 0;
 
-  document.getElementById("disclaimer").textContent = data.disclaimer;
   resultEl.hidden = false;
-  showChart(m);
   drawIcons();
   resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-
-/* ---------- 5) Explain panel: diverging bar chart ----------
-   One row per feature (8 biggest effects). Bars grow from the middle line:
-   right = pushes towards phishing, left = pushes towards safe. */
-const CHART_ROWS = 8;
-const MIN_SCALE = 0.05; // so tiny effects do not look huge
-
-function showChart(m) {
-  const rows = m.contributions.slice(0, CHART_ROWS);
-  const scale = Math.max(MIN_SCALE, ...rows.map((c) => Math.abs(c.effect)));
-  document.getElementById("explainTitle").textContent =
-    "Why the model scored it " + pct(m.phishing_probability);
-
-  const chart = document.getElementById("chart");
-  chart.replaceChildren();
-  rows.forEach((c) => {
-    const row = el("div", "bar-row");
-    const track = el("div", "bar-track");
-    const bar = el("div", "bar " + (c.effect >= 0 ? "up" : "down"));
-    bar.style.width = (Math.abs(c.effect) / scale) * 50 + "%"; // 50% = half the track
-    track.append(bar);
-    const points = Math.round(c.effect * 100);
-    row.append(el("span", "bar-label", c.label), track,
-               el("span", "bar-value", (points > 0 ? "+" : points < 0 ? "−" : "") + Math.abs(points) + " pts"));
-    row.title = c.feature;
-    chart.append(row);
-  });
-  document.getElementById("explain").hidden = false;
 }

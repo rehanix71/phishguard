@@ -38,6 +38,13 @@ Test set: 65,507 hostnames from registered domains the model never saw during tr
 | Suspicious | 8.6% | 41.6% |
 | Likely phishing | 26.4% | 98.0% |
 
+**Data:** the PhiUSIIL dataset has 235,795 URLs. Duplicates and hosts that appear with both labels
+are removed, and each hostname is used once.
+
+**Compared with the previous hostname model:** false alarms went from 6,008 to 940 and F1 from
+0.748 to 0.811. Each model was scored on its own test set of 65,507 hostnames; the newer test set
+holds only domains the model never saw, which is harder, so the two are not a perfect comparison.
+
 ## Limits
 - The model only sees the hostname: a phishing page on a normal-looking or hacked domain looks safe.
   About 3 in 10 phishing hosts in the test set were missed.
