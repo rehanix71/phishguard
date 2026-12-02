@@ -72,11 +72,18 @@ class Reason(BaseModel):
     effect: float  # change in phishing probability caused by this feature
 
 
+class Contribution(BaseModel):
+    feature: str
+    label: str     # short name for the chart
+    effect: float  # same meaning as Reason.effect
+
+
 class ModelResult(BaseModel):
     phishing_probability: float  # calibrated, 0..1
     band: str                    # "safe" | "suspicious" | "likely_phishing"
     confidence: float            # how sure the model is of its side: max(p, 1 - p)
     reasons: list[Reason]        # top 3 model reasons
+    contributions: list[Contribution]  # every feature, biggest effect first (explain chart)
 
 
 class WellKnown(BaseModel):
@@ -138,16 +145,39 @@ def describe(name, value, typical, host):
     return texts[name]
 
 
-def top_reasons(x, prob, host, k=3):
+# Short feature names for the explain chart on the website
+FEATURE_LABELS = {
+    "HostLength": "Hostname length", "IsDomainIP": "IP address", "CharContinuationRate":
+    "Character pattern", "SuffixLegitimateProb": "Domain ending", "HostCharProb":
+    "Letter/digit mix", "SuffixLength": "Ending length", "NoOfSubDomain": "Subdomain levels",
+    "NoOfLettersInHost": "Letters", "LetterRatioInHost": "Letter share", "NoOfDigitsInHost":
+    "Digits", "DigitRatioInHost": "Digit share", "NoOfHyphensInHost": "Hyphens",
+    "NoOfOtherSpecialCharsInHost": "Unusual characters", "IsPunycode": "Punycode",
+    "RegisteredDomainLength": "Domain length", "DomainEntropy": "Name randomness",
+    "SubdomainLength": "Subdomain length",
+}
+assert set(FEATURE_LABELS) == set(FEATURE_NAMES)
+
+
+def what_if_effects(x, prob):
     """Replace one feature at a time with its training median and see how the
-    phishing probability changes. The biggest changes are the reasons.
-    (A simple 'what-if' explanation, approximate, not an exact attribution.)"""
+    phishing probability changes. effect > 0: the feature pushes towards
+    phishing. (A simple 'what-if' explanation, approximate, not an exact
+    attribution.)"""
     variants = np.tile(x, (len(FEATURE_NAMES), 1))
     for i in range(len(FEATURE_NAMES)):
         variants[i, i] = baseline[i]
-    probs = model.predict_proba(variants)[:, phish_col]
-    effects = prob - probs  # > 0: this feature pushes towards phishing
+    return prob - model.predict_proba(variants)[:, phish_col]
 
+
+def contributions(effects):
+    order = np.argsort(-np.abs(effects))
+    return [Contribution(feature=FEATURE_NAMES[i], label=FEATURE_LABELS[FEATURE_NAMES[i]],
+                         effect=round(float(effects[i]), 3)) for i in order]
+
+
+def top_reasons(x, prob, host, effects, k=3):
+    """The k biggest what-if effects, with a plain-English text."""
     # Leaning phishing: show what pushed UP. Leaning safe: what pushed DOWN.
     order = np.argsort(-effects if prob >= 0.5 else effects)
     reasons = []
@@ -212,6 +242,7 @@ def predict(req: PredictRequest):
     x = np.array(extract_features(req.url, stats), dtype=float)
     prob = float(model.predict_proba(x.reshape(1, -1))[0, phish_col])
     band = band_of(prob)
+    effects = what_if_effects(x, prob)
 
     # 3) verdict
     use_list = well_known["covered"] and not list_is_blocked(warnings)
@@ -226,7 +257,8 @@ def predict(req: PredictRequest):
         summary=make_summary(verdict, source, well_known, warnings),
         model=ModelResult(phishing_probability=round(prob, 4), band=band,
                           confidence=round(max(prob, 1 - prob), 4),
-                          reasons=top_reasons(x, prob, host)),
+                          reasons=top_reasons(x, prob, host, effects),
+                          contributions=contributions(effects)),
         well_known=WellKnown(**well_known, used_for_verdict=use_list),
         warnings=[RuleWarning(**w) for w in warnings],
         disclaimer=DISCLAIMER,

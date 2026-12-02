@@ -1,193 +1,232 @@
 /* =========================================================
-   script.js: small helpers for the page (no libraries)
-   1) Mobile menu  2) Highlight the current section in the nav
-   3) Click a figure to enlarge it  4) Threshold toggle
-   5) PhishGuard live demo (calls the API)
+   script.js: LureLens page (no frameworks)
+   1) API address  2) Icons + nav  3) Checker form  4) Result card
+   5) Explain chart
    ========================================================= */
 
-/* ---------- CONFIG: change this after deploying the backend ---------- */
-const CONFIG = {
-  // Hugging Face Space URL, e.g. "https://your-name-phishguard.hf.space"
-  // For local testing use "http://127.0.0.1:7860"
-  API_URL: "http://127.0.0.1:7860",
-};
+/* ---------- 1) API address ----------
+   - On your own computer (localhost, any port, e.g. Live Server) -> the local API on port 8000
+   - In GitHub Codespaces (…-5500.app.github.dev) -> the same codespace on port 8000
+   - On the live site                   -> PUBLIC_API_URL (empty until the API is deployed) */
+const PUBLIC_API_URL = "";
 
-/* ---------- 1) Mobile menu (hamburger button) ---------- */
-const navToggle = document.getElementById("navToggle");
-const navLinks = document.getElementById("navLinks");
+function apiBase() {
+  const { hostname, protocol } = window.location;
+  if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "") {
+    return "http://localhost:8000";
+  }
+  if (hostname.endsWith(".app.github.dev") && hostname.includes("-5500.")) {
+    return protocol + "//" + hostname.replace("-5500.", "-8000.");
+  }
+  return PUBLIC_API_URL;
+}
+const API_URL = apiBase();
 
-navToggle.addEventListener("click", () => {
-  const isOpen = navLinks.classList.toggle("open");
-  navToggle.setAttribute("aria-expanded", isOpen);
+/* ---------- 2) Icons + nav ---------- */
+function drawIcons() {
+  if (window.lucide) window.lucide.createIcons();
+}
+drawIcons();
+
+// Thin line under the nav once the page is scrolled
+const nav = document.getElementById("nav");
+window.addEventListener("scroll", () => nav.classList.toggle("scrolled", window.scrollY > 8));
+
+// Browser storage can be blocked (private mode), so every use is wrapped
+function store(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch (e) { /* storage blocked: the page still works, nothing is remembered */ }
+  return null;
+}
+
+// Dark / light toggle (dark by default, choice remembered)
+const themeBtn = document.getElementById("themeBtn");
+function setThemeLabel() {
+  const light = document.documentElement.dataset.theme === "light";
+  themeBtn.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
+}
+themeBtn.addEventListener("click", () => {
+  const root = document.documentElement;
+  const light = root.dataset.theme !== "light";
+  if (light) root.dataset.theme = "light";
+  else delete root.dataset.theme;
+  store("lurelens-theme", light ? "light" : null);
+  setThemeLabel();
 });
+setThemeLabel();
 
-// Close the menu after a link is tapped (phones)
-navLinks.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => {
-    navLinks.classList.remove("open");
-    navToggle.setAttribute("aria-expanded", "false");
-  });
-});
+/* ---------- 3) Checker form ---------- */
+const form = document.getElementById("checkForm");
+const input = document.getElementById("urlInput");
 
-/* ---------- 2) Highlight the nav link of the section on screen ---------- */
-const sections = document.querySelectorAll("main section[id]");
-
-// IntersectionObserver tells us when a section enters the middle of the screen
-const observer = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      navLinks.querySelectorAll("a").forEach((a) => {
-        a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id);
-      });
-    });
-  },
-  { rootMargin: "-45% 0px -50% 0px" } // "middle band" of the screen
-);
-sections.forEach((s) => observer.observe(s));
-
-/* ---------- 3) Click a figure to see it full screen ---------- */
-// Create one viewer element and reuse it for every figure
-const lightbox = document.createElement("div");
-lightbox.className = "lightbox";
-lightbox.innerHTML = '<img alt="">';
-document.body.appendChild(lightbox);
-const lightboxImg = lightbox.querySelector("img");
-
-document.querySelectorAll(".figure .paper img").forEach((img) => {
-  img.addEventListener("click", () => {
-    lightboxImg.src = img.src;
-    lightboxImg.alt = img.alt;
-    lightbox.classList.add("open");
-  });
-});
-
-// Close on click or with the Escape key
-lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") lightbox.classList.remove("open");
-});
-
-/* ---------- 4) Threshold toggle (0.5 vs 0.3) ---------- */
-// The real numbers live in each button's data-* attributes in index.html,
-// e.g. data-missed="158". In JS they are read with button.dataset.missed
-const toggleButtons = document.querySelectorAll(".toggle-btn");
-const outputs = {
-  missed: document.getElementById("tMissed"),
-  alarms: document.getElementById("tAlarms"),
-  recall: document.getElementById("tRecall"),
-  precision: document.getElementById("tPrecision"),
-};
-
-toggleButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    // Mark only the clicked button as selected
-    toggleButtons.forEach((b) => {
-      b.classList.toggle("active", b === button);
-      b.setAttribute("aria-pressed", b === button);
-    });
-
-    // Copy the numbers into the cards, with a short fade
-    Object.keys(outputs).forEach((key) => {
-      const el = outputs[key];
-      el.classList.add("flash");
-      setTimeout(() => {
-        el.textContent = button.dataset[key];
-        el.classList.remove("flash");
-      }, 150);
-    });
-  });
-});
-
-/* ---------- 5) PhishGuard live demo ---------- */
-const demoForm = document.getElementById("demoForm");
-const urlInput = document.getElementById("urlInput");
-const checkBtn = document.getElementById("checkBtn");
-const demoResult = document.getElementById("demoResult");
-const demoStatus = document.getElementById("demoStatus");
-
-// Example chips: clicking one fills the input and checks it
+// Example chips fill the box and check right away
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
-    urlInput.value = chip.dataset.url;
-    checkUrl(chip.dataset.url);
+    input.value = chip.dataset.url;
+    form.requestSubmit();
   });
 });
 
-// Form submit = user pressed Enter or clicked "Check"
-demoForm.addEventListener("submit", (e) => {
-  e.preventDefault(); // stop the page from reloading
-  checkUrl(urlInput.value.trim());
+const statusEl = document.getElementById("status");
+const checkBtn = document.getElementById("checkBtn");
+const resultEl = document.getElementById("result");
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault(); // stay on the page
+  const url = input.value.trim();
+  if (url) checkUrl(url);
 });
 
-// Show a short status message (optionally as an error)
-function setStatus(message, isError) {
-  demoStatus.hidden = !message;
-  demoStatus.textContent = message || "";
-  demoStatus.classList.toggle("error", !!isError);
+// Status line under the form: "Checking…" or an error
+function setStatus(text, isError) {
+  statusEl.hidden = !text;
+  statusEl.classList.toggle("error", !!isError);
+  statusEl.replaceChildren();
+  if (!text) return;
+  statusEl.append(icon(isError ? "triangle-alert" : "loader-circle", isError ? "" : "spin"), text);
+  drawIcons();
 }
 
 async function checkUrl(url) {
-  if (!url) return;
+  if (!API_URL) {
+    setStatus("The live API is not deployed yet. Run the site locally to try it.", true);
+    return;
+  }
   checkBtn.disabled = true;
-  demoResult.hidden = true;
-  setStatus("Checking…", false);
-
+  setStatus("Checking…");
   try {
-    // Send the URL to the API as JSON and wait for the answer
-    const response = await fetch(CONFIG.API_URL + "/predict", {
+    const response = await fetch(API_URL + "/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ url: url }),
     });
-    if (!response.ok) throw new Error("API returned " + response.status);
-    showResult(await response.json());
-    setStatus("", false);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail ? String(data.detail) : "API error " + response.status);
+    showResult(data);
+    setStatus("");
   } catch (err) {
-    // Most common cause: the API is not running or not deployed yet
-    setStatus(
-      "Could not reach the API at " + CONFIG.API_URL +
-      ". Start the backend or set API_URL in script.js. (" + err.message + ")",
-      true
-    );
+    const offline = err instanceof TypeError; // fetch itself failed: API not running
+    setStatus(offline ? "Could not reach the API at " + API_URL + ". Is it running?" : err.message, true);
   } finally {
     checkBtn.disabled = false;
   }
 }
 
+/* ---------- 4) Result card ----------
+   Every text from the API goes in with textContent, never innerHTML,
+   so a URL containing HTML cannot run code on this page. */
+const VERDICTS = {
+  safe: { label: "Looks safe", icon: "shield-check" },
+  suspicious: { label: "Suspicious", icon: "shield-alert" },
+  likely_phishing: { label: "Likely phishing", icon: "shield-x" },
+};
+const SEVERITY_ICON = { high: "octagon-alert", medium: "triangle-alert", low: "info" };
+const pct = (p) => Math.round(p * 100) + "%";
+
+// Small helpers to build elements
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function icon(name, extraClass) {
+  const i = el("i", "icon" + (extraClass ? " " + extraClass : ""));
+  i.setAttribute("data-lucide", name);
+  return i;
+}
+
 function showResult(data) {
-  // API v3: verdict is "safe" | "suspicious" | "likely_phishing"
-  const isPhish = data.verdict !== "safe";
-  const percent = Math.round(data.model.phishing_probability * 100);
-  const badgeText = { safe: "Looks safe", suspicious: "Suspicious", likely_phishing: "Likely phishing" };
+  const m = data.model;
+  const v = VERDICTS[data.verdict];
 
-  // Badge: text + color
-  const badge = document.getElementById("resultBadge");
-  badge.textContent = badgeText[data.verdict];
-  badge.className = "result-badge " + (isPhish ? "is-phish" : "is-legit");
+  // Verdict: icon + text label (never colour alone)
+  const verdict = document.getElementById("verdict");
+  verdict.className = "verdict " + data.verdict;
+  verdict.replaceChildren(icon(v.icon), v.label);
   document.getElementById("resultHost").textContent = data.host;
+  document.getElementById("summary").textContent = data.summary;
 
-  // Confidence bar: width = probability, color red for phishing
-  document.getElementById("confValue").textContent = percent + "%";
-  const fill = document.getElementById("confFill");
-  fill.style.width = percent + "%";
-  fill.style.background = isPhish ? "var(--phish)" : "var(--good)";
-
-  // Reasons list
-  const list = document.getElementById("resultReasons");
-  list.innerHTML = ""; // clear the previous result
-  if (data.model.reasons.length === 0) {
-    list.innerHTML = "<li>No single strong reason; the decision is spread across features.</li>";
+  // Numbers
+  document.getElementById("probValue").textContent = pct(m.phishing_probability);
+  document.getElementById("confValue").textContent = pct(m.confidence);
+  const source = document.getElementById("sourceValue");
+  if (data.verdict_source === "well_known_list") {
+    source.textContent = "Well-known list (Tranco #" + data.well_known.rank.toLocaleString() +
+      "). Model alone: " + VERDICTS[m.band].label.toLowerCase();
+  } else {
+    source.textContent = "Model (hostname only)";
   }
-  data.model.reasons.forEach((reason) => {
-    const sign = reason.effect >= 0 ? "+" : "";
-    const li = document.createElement("li");
-    li.innerHTML =
-      "<span>" + reason.text + "</span>" +
-      "<span class='effect'>" + sign + reason.effect.toFixed(2) + "</span>";
-    list.appendChild(li);
+
+  // Probability bar, coloured by the model band
+  const fill = document.getElementById("meterFill");
+  fill.style.width = Math.max(2, m.phishing_probability * 100) + "%";
+  fill.style.background = { safe: "var(--safe-fill)", suspicious: "var(--warning-fill)",
+                            likely_phishing: "var(--danger-fill)" }[m.band];
+
+  // Top 3 reasons
+  const reasons = document.getElementById("reasons");
+  reasons.replaceChildren();
+  if (m.reasons.length === 0) {
+    reasons.append(el("li", "empty", "No single strong reason; the score is spread across features."));
+  }
+  m.reasons.forEach((r) => {
+    const li = el("li");
+    const sign = r.effect >= 0 ? "+" : "−";
+    li.append(el("span", "", r.text),
+              el("span", "effect", sign + Math.abs(Math.round(r.effect * 100)) + " pts"));
+    reasons.append(li);
   });
 
-  document.getElementById("resultDisclaimer").textContent = data.disclaimer;
-  demoResult.hidden = false;
+  // Rule warnings
+  const warnings = document.getElementById("warnings");
+  warnings.replaceChildren();
+  if (data.warnings.length === 0) {
+    warnings.append(el("li", "empty", "No rule-based warnings for this URL."));
+  }
+  data.warnings.forEach((w) => {
+    const li = el("li", w.severity);
+    const text = el("span");
+    text.append(el("span", "sev", w.severity), w.text);
+    li.append(icon(SEVERITY_ICON[w.severity]), text);
+    warnings.append(li);
+  });
+
+  document.getElementById("disclaimer").textContent = data.disclaimer;
+  resultEl.hidden = false;
+  showChart(m);
+  drawIcons();
+  resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- 5) Explain panel: diverging bar chart ----------
+   One row per feature (8 biggest effects). Bars grow from the middle line:
+   right = pushes towards phishing, left = pushes towards safe. */
+const CHART_ROWS = 8;
+const MIN_SCALE = 0.05; // so tiny effects do not look huge
+
+function showChart(m) {
+  const rows = m.contributions.slice(0, CHART_ROWS);
+  const scale = Math.max(MIN_SCALE, ...rows.map((c) => Math.abs(c.effect)));
+  document.getElementById("explainTitle").textContent =
+    "Why the model scored it " + pct(m.phishing_probability);
+
+  const chart = document.getElementById("chart");
+  chart.replaceChildren();
+  rows.forEach((c) => {
+    const row = el("div", "bar-row");
+    const track = el("div", "bar-track");
+    const bar = el("div", "bar " + (c.effect >= 0 ? "up" : "down"));
+    bar.style.width = (Math.abs(c.effect) / scale) * 50 + "%"; // 50% = half the track
+    track.append(bar);
+    const points = Math.round(c.effect * 100);
+    row.append(el("span", "bar-label", c.label), track,
+               el("span", "bar-value", (points > 0 ? "+" : points < 0 ? "−" : "") + Math.abs(points) + " pts"));
+    row.title = c.feature;
+    chart.append(row);
+  });
+  document.getElementById("explain").hidden = false;
 }

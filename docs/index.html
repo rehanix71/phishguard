@@ -1,755 +1,281 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Beyond 99% Accuracy | Phishing URL Detection</title>
-  <meta name="description" content="Phishing URL detection on the PhiUSIIL dataset: five tuned models, ablation of URLSimilarityIndex, URL-only vs page-only features, domain split and threshold tuning.">
-  <meta name="color-scheme" content="dark">
-  <!-- Small inline SVG favicon (a shield), so no extra file is needed -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2338bdf8' d='M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5z'/%3E%3C/svg%3E">
+  <title>LureLens | Phishing URL checker</title>
+  <meta name="description" content="Paste a link and LureLens tells you if it looks like phishing, why, and how sure it is.">
+  <meta name="author" content="Muhammad Rehan">
+
+  <!-- Plus Jakarta Sans (headings), Inter (body), JetBrains Mono (URLs and numbers only) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
-  <!-- "defer" = run the script after the HTML is loaded (keeps the page fast) -->
+
+  <!-- Apply the saved theme before the page is drawn (dark is the default) -->
+  <script>
+    try {
+      if (localStorage.getItem("lurelens-theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+      }
+    } catch (e) { /* storage blocked: stay dark */ }
+  </script>
+
+  <!-- Lucide icons: <i data-lucide="name"> is replaced by an SVG -->
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
 
-  <!-- ===== Top navigation bar (sticky). Each link jumps to a section id ===== -->
-  <nav class="nav" id="nav">
+  <!-- ===== NAV ===== -->
+  <header class="nav" id="nav">
     <div class="container nav-inner">
-      <a class="brand" href="#top">Beyond&nbsp;99%</a>
-
-      <!-- Hamburger button, only visible on small screens (see style.css) -->
-      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
-        <span></span><span></span><span></span>
-      </button>
-
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#question">Question</a></li>
-        <li><a href="#dataset">Data</a></li>
-        <li><a href="#method">Method</a></li>
-        <li><a href="#results">Results</a></li>
-        <li><a href="#ablation">Ablation</a></li>
-        <li><a href="#features">URL vs Page</a></li>
-        <li><a href="#robustness">Domain split</a></li>
-        <li><a href="#threshold">Threshold</a></li>
-        <li><a href="#demo">Demo</a></li>
-        <li><a href="#limitations">Limits</a></li>
-        <li><a href="#links">Links</a></li>
-      </ul>
+      <a class="brand" href="#top"><i data-lucide="scan-line" class="icon"></i>LureLens</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#how" class="hide-sm">How it works</a>
+        <a href="#model" class="hide-sm">Model &amp; limits</a>
+        <a href="#about" class="hide-sm">About</a>
+        <a href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener" aria-label="GitHub repository">
+          <i data-lucide="github" class="icon"></i>
+        </a>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch to light mode">
+          <span class="theme-dark-only"><i data-lucide="sun" class="icon"></i></span>
+          <span class="theme-light-only"><i data-lucide="moon" class="icon"></i></span>
+        </button>
+      </nav>
     </div>
-  </nav>
+  </header>
 
-  <main>
+  <main id="top">
 
-    <!-- ===== HERO: the first thing a visitor sees ===== -->
-    <header class="hero" id="top">
+    <!-- ===== HERO + CHECKER ===== -->
+    <section class="hero">
       <div class="container">
-        <p class="eyebrow">Machine Learning Project · PhiUSIIL Dataset</p>
-        <h1>Beyond 99% Accuracy</h1>
-        <p class="subtitle">Phishing URL Detection with Feature Dependence Analysis and Robustness Evaluation</p>
+        <h1>Check a link before you click it.</h1>
+        <p class="hero-sub">Paste a URL. LureLens tells you if it looks like phishing, how sure it is, and why.</p>
 
-        <p class="lead">
-          Many studies report 99%+ scores for phishing URL detection. We trained five tuned models,
-          got the same near-perfect scores, and then tested <em>why</em> they are so high and how far
-          they can be trusted.
-        </p>
-
-        <p class="authors">M Rehan</p>
-
-        <!-- Three key numbers (all from the notebook outputs) -->
-        <div class="kpis">
-          <div class="kpi">
-            <span class="kpi-value">234,562</span>
-            <span class="kpi-label">URLs after cleaning<br>(from 235,795)</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-value">0.99997</span>
-            <span class="kpi-label">Best F1, phishing class<br>(Decision Tree &amp; Random Forest)</span>
-          </div>
-          <div class="kpi">
-            <span class="kpi-value">&le;&nbsp;0.0012</span>
-            <span class="kpi-label">Largest F1 drop after removing<br>the top feature, URLSimilarityIndex</span>
-          </div>
-        </div>
-
-        <div class="cta">
-          <a class="btn btn-primary" href="#results">See the results</a>
-          <a class="btn" href="#links">Code &amp; report</a>
-        </div>
-      </div>
-    </header>
-
-    <!-- ===== 01 RESEARCH QUESTION ===== -->
-    <section class="section" id="question">
-      <div class="container">
-        <p class="eyebrow">01 · Research question</p>
-        <h2>Why are the scores so high, and can we trust them?</h2>
-        <p class="section-intro">
-          High (&gt;99%) scores are often reported for the PhiUSIIL dataset. This may mean the task is
-          simply easy. It may also mean problems such as duplicate rows, train/test leakage, or one
-          feature that almost predicts the label by itself. We trained the models first, then ran four
-          extra checks.
-        </p>
-
-        <!-- The four checks (from the report, section 1.3) -->
-        <div class="grid-2 checks">
-          <a class="card check" href="#ablation">
-            <span class="check-num">1</span>
-            <h3>Ablation</h3>
-            <p class="muted">Remove <code>URLSimilarityIndex</code>, the strongest feature, and train again.</p>
-          </a>
-          <a class="card check" href="#features">
-            <span class="check-num">2</span>
-            <h3>URL-only vs page-only</h3>
-            <p class="muted">Can a phishing URL be found before the page is opened?</p>
-          </a>
-          <a class="card check" href="#robustness">
-            <span class="check-num">3</span>
-            <h3>Domain split</h3>
-            <p class="muted">Random split vs a split by <code>Domain</code>, so the test set has only unseen websites.</p>
-          </a>
-          <a class="card check" href="#threshold">
-            <span class="check-num">4</span>
-            <h3>Threshold &amp; PR curve</h3>
-            <p class="muted">Lower the decision threshold to miss fewer phishing URLs.</p>
-          </a>
-        </div>
-
-        <div class="callout">
-          <p><strong>Why recall matters:</strong> a missed phishing URL can cost a user their password or money,
-          while a false alarm is usually cheaper. So phishing is the positive class in every metric, and we
-          report recall, F1, PR-AUC and the raw confusion matrix, not accuracy alone.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 02 DATASET ===== -->
-    <section class="section" id="dataset">
-      <div class="container">
-        <p class="eyebrow">02 · Dataset</p>
-        <h2>PhiUSIIL Phishing URL Dataset</h2>
-        <p class="section-intro">
-          UCI dataset id 967 (CC BY 4.0) by Prasad &amp; Chandra. Each row is one URL and its web page,
-          described by 50 numeric features (19 binary, 31 count or ratio).
-          <strong>Note:</strong> the label is inverted, <code>1 = legitimate</code> and
-          <code>0 = phishing</code>, so all phishing metrics use <code>pos_label=0</code>.
-        </p>
-
-        <!-- Cleaning pipeline: numbers from notebook cells 3-9 -->
-        <div class="steps">
-          <div class="step">
-            <span class="step-value num">235,795</span>
-            <span class="step-label">original rows</span>
-          </div>
-          <div class="step">
-            <span class="step-value num miss">&minus;425</span>
-            <span class="step-label">duplicate URLs</span>
-          </div>
-          <div class="step">
-            <span class="step-value num miss">&minus;808</span>
-            <span class="step-label">rows with identical features<br>(0 label conflicts)</span>
-          </div>
-          <div class="step">
-            <span class="step-value num" style="color:var(--good)">234,562</span>
-            <span class="step-label">clean rows</span>
-          </div>
-        </div>
-
-        <div class="grid-2 align-center">
-          <div>
-            <h3>Class balance after cleaning</h3>
-            <!-- Simple CSS bar: width = real percentage -->
-            <div class="balance">
-              <div class="balance-bar legit" style="width:57.49%">57.49%</div>
-              <div class="balance-bar phish" style="width:42.51%">42.51%</div>
-            </div>
-            <ul class="legend">
-              <li><span class="dot legit"></span>Legitimate: <span class="num">134,850</span></li>
-              <li><span class="dot phish"></span>Phishing: <span class="num">99,712</span></li>
-            </ul>
-            <p class="muted">
-              The classes are roughly balanced, so accuracy is not badly inflated by imbalance. All 1,233
-              removed rows were phishing rows. No values are missing.
-            </p>
-            <p class="muted">
-              One feature stands out early: <code>URLSimilarityIndex</code> has the strongest correlation with
-              the label (<span class="num">0.860</span>). Its median is <span class="num">51.63</span> for
-              phishing and <span class="num">100.00</span> for legitimate URLs.
-            </p>
-          </div>
-
-          <!-- Figure from the notebook. width/height stop the page from jumping while it loads -->
-          <figure class="figure">
-            <div class="paper">
-              <img src="assets/figures/boxplots.png" width="1590" height="390" loading="lazy"
-                   alt="Boxplots of URLSimilarityIndex, URLLength, LineOfCode and NoOfImage for phishing vs legitimate URLs">
-            </div>
-            <figcaption>Four features by class. URLSimilarityIndex shows the biggest gap between phishing and legitimate.</figcaption>
-          </figure>
-        </div>
-
-        <figure class="figure figure-narrow">
-          <div class="paper">
-            <img src="assets/figures/correlation-heatmap.png" width="798" height="690" loading="lazy"
-                 alt="Correlation heatmap of the 10 features most correlated with the label">
-          </div>
-          <figcaption>Top 10 features by correlation with the label. Only two feature pairs in the whole set exceed 0.9
-            (DomainTitleMatchScore / URLTitleMatchScore 0.961, URLLength / NoOfLettersInURL 0.956), and neither involves URLSimilarityIndex.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- ===== 03 METHOD ===== -->
-    <section class="section" id="method">
-      <div class="container">
-        <p class="eyebrow">03 · Method</p>
-        <h2>Five tuned models and a baseline</h2>
-        <p class="section-intro">
-          Stratified 70/30 split with seed 42: <span class="num">164,193</span> training rows and
-          <span class="num">70,369</span> test rows (57.49% legitimate in both). Every model is tuned with
-          <code>GridSearchCV</code>, 3-fold CV, scored on F1 of the phishing class, using training data only.
-        </p>
-
-        <div class="grid-3">
-          <div class="card">
-            <h3>No leakage from scaling</h3>
-            <p class="muted">The <code>StandardScaler</code> sits inside a <code>Pipeline</code>, so it is fitted on training folds only.</p>
-          </div>
-          <div class="card">
-            <h3>Baseline</h3>
-            <p class="muted"><code>DummyClassifier</code> always predicts the majority class (legitimate). F1 for phishing is 0.</p>
-          </div>
-          <div class="card">
-            <h3>Metrics</h3>
-            <p class="muted">Precision, Recall, F1, PR-AUC, ROC-AUC and the confusion matrix, with phishing as the positive class.</p>
-          </div>
-        </div>
-
-        <!-- Best hyperparameters found by GridSearchCV (notebook cells 35-43) -->
-        <div class="table-wrap">
-          <table class="col2-left">
-            <thead>
-              <tr><th>Model</th><th>Best settings (GridSearchCV)</th><th>CV F1</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Logistic Regression</td><td>C = 10</td><td>0.9998</td></tr>
-              <tr><td>Decision Tree</td><td>max_depth = 3, min_samples_leaf = 1</td><td>1.0</td></tr>
-              <tr><td>Random Forest</td><td>n_estimators = 200, max_depth = None</td><td>1.0</td></tr>
-              <tr><td>SVM (RBF)</td><td>C = 10, gamma = 0.01</td><td>0.9995*</td></tr>
-              <tr><td>KNN</td><td>n_neighbors = 3, weights = distance</td><td>0.9968*</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="table-note">* SVM and KNN are slow, so they were tuned on a stratified 30,000-row sample of the
-          training set and then refitted on the full training set with the best settings.</p>
-      </div>
-    </section>
-
-    <!-- ===== 04 RESULTS ===== -->
-    <section class="section" id="results">
-      <div class="container">
-        <p class="eyebrow">04 · Results</p>
-        <h2>Every model scores above 0.998 F1</h2>
-        <p class="section-intro">
-          Test set: <span class="num">29,914</span> phishing and <span class="num">40,455</span> legitimate URLs.
-          Phishing is the positive class. Green rows = best F1.
-        </p>
-        <!-- Credit line (only here and next to the report link) -->
-        <p class="credit"></p>
-
-        <!-- Main results table (notebook cell 45, report Table) -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Model</th><th>Precision</th><th>Recall</th><th>F1</th>
-                <th>PR-AUC</th><th>ROC-AUC</th><th>Phishing missed</th><th>False alarms</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Logistic Regression</td><td>1.00000</td><td>0.99970</td><td>0.99985</td><td>1.00000</td><td>1.00000</td><td class="miss">9</td><td>0</td></tr>
-              <tr class="best"><td>Decision Tree</td><td>1.00000</td><td>0.99993</td><td>0.99997</td><td>0.99996</td><td>0.99997</td><td>2</td><td>0</td></tr>
-              <tr class="best"><td>Random Forest</td><td>1.00000</td><td>0.99993</td><td>0.99997</td><td>1.00000</td><td>1.00000</td><td>2</td><td>0</td></tr>
-              <tr><td>SVM</td><td>1.00000</td><td>0.99967</td><td>0.99983</td><td>1.00000</td><td>1.00000</td><td class="miss">10</td><td>0</td></tr>
-              <tr><td>KNN</td><td>0.99943</td><td>0.99729</td><td>0.99836</td><td>0.99916</td><td>0.99935</td><td class="miss">81</td><td>17</td></tr>
-              <tr class="baseline"><td>Dummy (baseline)</td><td>0.00000</td><td>0.00000</td><td>0.00000</td><td>0.42510</td><td>0.50000</td><td>29,914</td><td>0</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <figure class="figure">
-          <div class="paper">
-            <img src="assets/figures/confusion-matrices.png" width="1990" height="364" loading="lazy"
-                 alt="Confusion matrices of the five models on the test set">
-          </div>
-          <figcaption>Confusion matrices (rows = true class). Four models make zero false alarms; their only errors are 2 to 10 missed phishing URLs.</figcaption>
-        </figure>
-
-        <div class="grid-2 align-center">
-          <figure class="figure">
-            <div class="paper">
-              <img src="assets/figures/model-comparison.png" width="1189" height="390" loading="lazy"
-                   alt="Bar charts of F1 score and total test errors per model">
-            </div>
-            <figcaption>F1 and total errors per model. Note the F1 axis starts at 0.997, so differences look larger than they are.</figcaption>
-          </figure>
-
-          <!-- The finding that motivated the ablation (notebook cell 37) -->
-          <div class="card">
-            <h3>A 3-feature tree does almost everything</h3>
-            <p class="muted">The best Decision Tree has depth 3 and uses only three features:</p>
-<pre class="tree"><code>URLSimilarityIndex &lt;= 98.44  → phishing
-URLSimilarityIndex &gt;  98.44
-  LineOfCode &lt;= 99           → phishing
-  LineOfCode &gt;  99
-    IsHTTPS = 0              → phishing
-    IsHTTPS = 1              → legitimate</code></pre>
-            <p class="muted"><code>URLSimilarityIndex</code> carries <strong class="num" style="color:var(--warn)">0.9865</strong>
-              of its importance. Is the model just reading one feature? The checks below test this.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 05 ABLATION ===== -->
-    <section class="section" id="ablation">
-      <div class="container">
-        <p class="eyebrow">05 · Ablation</p>
-        <h2>Removing URLSimilarityIndex barely matters</h2>
-        <p class="section-intro">
-          We removed <code>URLSimilarityIndex</code> from train and test, kept the same split, and re-ran the
-          same tuning for all five models (49 features).
-        </p>
-
-        <!-- Ablation table: notebook cell 60 / report ablation table.
-             "Change" = After F1 minus Before F1, computed from the 5-decimal values shown. -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Model</th><th>F1 before</th><th>F1 after</th><th>Change</th>
-                <th>Missed (before → after)</th><th>False alarms (before → after)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Decision Tree</td><td>0.99997</td><td>0.99880</td><td class="delta">&minus;0.00117</td><td>2 → <span class="miss">32</span></td><td>0 → <span class="miss">40</span></td></tr>
-              <tr><td>Logistic Regression</td><td>0.99985</td><td>0.99920</td><td class="delta">&minus;0.00065</td><td>9 → <span class="miss">26</span></td><td>0 → <span class="miss">22</span></td></tr>
-              <tr class="best"><td>Random Forest</td><td>0.99997</td><td>0.99983</td><td class="delta">&minus;0.00014</td><td>2 → 8</td><td>0 → 2</td></tr>
-              <tr><td>SVM</td><td>0.99983</td><td>0.99965</td><td class="delta">&minus;0.00018</td><td>10 → <span class="miss">16</span></td><td>0 → <span class="miss">5</span></td></tr>
-              <tr><td>KNN</td><td>0.99836</td><td>0.99732</td><td class="delta">&minus;0.00104</td><td>81 → <span class="miss">114</span></td><td>17 → <span class="miss">46</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="table-note">Green row: Random Forest changed the least, which is why the report picks it as the most consistent model.</p>
-
-        <div class="callout">
-          <p><strong>Finding:</strong> F1 dropped for every model, but by at most <span class="num">0.0012</span>.
-          Errors went up, yet all models stayed above 0.997. Other features, mostly page features, still separate the classes well.</p>
-        </div>
-
-        <div class="grid-2 align-center">
-          <!-- Before/after comparison of what the Decision Tree relies on (cells 37 and 54) -->
-          <div class="card">
-            <h3>What the Decision Tree uses now</h3>
-            <div class="compare">
-              <div>
-                <p class="compare-title">With the feature (depth 3)</p>
-                <ul class="imp-list">
-                  <li><span>URLSimilarityIndex</span><span class="num">0.9865</span></li>
-                  <li><span>LineOfCode</span><span class="num">0.0131</span></li>
-                  <li><span>IsHTTPS</span><span class="num">0.0004</span></li>
-                </ul>
-              </div>
-              <div>
-                <p class="compare-title">Without it (depth 20)</p>
-                <ul class="imp-list">
-                  <li><span>NoOfExternalRef</span><span class="num">0.8482</span></li>
-                  <li><span>NoOfSelfRef</span><span class="num">0.0621</span></li>
-                  <li><span>NoOfOtherSpecialCharsInURL</span><span class="num">0.0276</span></li>
-                </ul>
-              </div>
-            </div>
-            <p class="muted">Once the shortcut is gone, the tree grows deeper and leans on a page feature instead.</p>
-          </div>
-
-          <figure class="figure">
-            <div class="paper">
-              <img src="assets/figures/feature-importance.png" width="690" height="490" loading="lazy"
-                   alt="Top 10 Random Forest feature importances on all 50 features">
-            </div>
-            <figcaption>Random Forest (all 50 features): importance is spread out. URLSimilarityIndex 0.1973,
-              NoOfExternalRef 0.1674, LineOfCode 0.1354. Impurity importance shows use, not what happens when a feature is removed.</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 06 URL-ONLY VS PAGE-ONLY ===== -->
-    <section class="section" id="features">
-      <div class="container">
-        <p class="eyebrow">06 · URL-only vs page-only</p>
-        <h2>Can phishing be caught before the page opens?</h2>
-        <p class="section-intro">
-          URL features can be computed from the link alone, while page features need the page to be downloaded.
-          We split the 50 features into 22 URL features and 28 page features, based on their names (our own grouping).
-          Because we do not know how <code>URLSimilarityIndex</code> is computed, we also tested URL sets without it.
-        </p>
-
-        <!-- Simple CSS bar chart. Bar width = missed / 158 (the largest value in this chart).
-             Numbers: notebook cells 69 and 71, report Table 5. -->
-        <div class="card bars-card">
-          <h3>Phishing URLs missed: Random Forest, test set</h3>
-          <div class="bars">
-            <div class="bar-row">
-              <span class="bar-label">22 URL features</span>
-              <div class="bar-track"><div class="bar" style="width:3.2%"></div></div>
-              <span class="bar-value num">5</span>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label">21 URL (no URLSimilarityIndex)</span>
-              <div class="bar-track"><div class="bar bar-phish" style="width:100%"></div></div>
-              <span class="bar-value num">158</span>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label">20 URL (also no TLDLegitimateProb)</span>
-              <div class="bar-track"><div class="bar bar-phish" style="width:97.5%"></div></div>
-              <span class="bar-value num">154</span>
-            </div>
-            <div class="bar-row">
-              <span class="bar-label">28 page features</span>
-              <div class="bar-track"><div class="bar" style="width:55.7%"></div></div>
-              <span class="bar-value num">88</span>
-            </div>
-          </div>
-          <p class="muted bars-note">Out of 29,914 phishing URLs in the test set.</p>
-        </div>
-
-        <!-- Full table: report Table 5 -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Feature set</th><th>Model</th><th>F1</th><th>Missed</th><th>False alarms</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>22 URL features</td><td>Decision Tree</td><td>0.99992</td><td>5</td><td>0</td></tr>
-              <tr><td>22 URL features</td><td>Random Forest</td><td>0.99992</td><td>5</td><td>0</td></tr>
-              <tr><td>21 URL (no URLSimilarityIndex)</td><td>Decision Tree</td><td>0.99539</td><td class="miss">199</td><td>76</td></tr>
-              <tr><td>21 URL (no URLSimilarityIndex)</td><td>Random Forest</td><td>0.99603</td><td class="miss">158</td><td>79</td></tr>
-              <tr><td>20 URL (also no TLDLegitimateProb)</td><td>Decision Tree</td><td>0.99548</td><td class="miss">199</td><td>71</td></tr>
-              <tr><td>20 URL (also no TLDLegitimateProb)</td><td>Random Forest</td><td>0.99550</td><td class="miss">154</td><td>115</td></tr>
-              <tr><td>28 page features</td><td>Decision Tree</td><td>0.99547</td><td class="miss">116</td><td>155</td></tr>
-              <tr><td>28 page features</td><td>Random Forest</td><td>0.99789</td><td class="miss">88</td><td>38</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="callout warn">
-          <p><strong>Finding:</strong> the 22 URL features alone reach F1 0.99992, almost the same as all 50 features.
-          But without <code>URLSimilarityIndex</code>, missed phishing URLs jump from 5 to 158–199, the biggest change
-          in the whole project. Most of the URL-only score comes from that one feature, so until we know how it is
-          computed, we cannot claim that URL analysis alone is enough.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 07 RANDOM VS DOMAIN SPLIT ===== -->
-    <section class="section" id="robustness">
-      <div class="container">
-        <p class="eyebrow">07 · Robustness</p>
-        <h2>Random split vs unseen domains</h2>
-        <p class="section-intro">
-          In a random split, rows from the same website can land in both train and test, so a model might
-          just recognise known sites. In a <strong>domain group split</strong> (<code>GroupShuffleSplit</code> on
-          <code>Domain</code>), every row of a domain goes to the same side, so the test set contains only websites the
-          model has never seen. <code>Domain</code> is used only to build the split, never as a model input.
-        </p>
-
-        <!-- Domain facts: notebook cells 74-76, report section 5.4 -->
-        <div class="grid-3 facts">
-          <div class="card">
-            <span class="fact-value num">219,405</span>
-            <span class="fact-label">unique domains in 234,562 rows</span>
-          </div>
-          <div class="card">
-            <span class="fact-value num">8.7%</span>
-            <span class="fact-label">of rows (20,400) belong to the 5,243 domains that appear more than once</span>
-          </div>
-          <div class="card">
-            <span class="fact-value num">0</span>
-            <span class="fact-label">domains shared between group-split train (163,465) and test (71,097)</span>
-          </div>
-        </div>
-
-        <!-- Side-by-side comparison of the two splits -->
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Model</th><th>Split</th><th>F1</th><th>Missed</th><th>False alarms</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Decision Tree</td><td>Random</td><td>0.99997</td><td>2</td><td>0</td></tr>
-              <tr class="best"><td>Decision Tree</td><td>Domain (unseen)</td><td>1.00000</td><td>0</td><td>0</td></tr>
-              <tr><td>Logistic Regression</td><td>Random</td><td>0.99985</td><td>9</td><td>0</td></tr>
-              <tr class="best"><td>Logistic Regression</td><td>Domain (unseen)</td><td>0.99989</td><td>7</td><td>0</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="table-note">Domain-split test set: 30,548 phishing and 40,549 legitimate URLs. Models use the settings tuned on the random split (not re-tuned).</p>
-
-        <div class="grid-2">
-          <div class="callout">
-            <p><strong>Finding:</strong> scores did not drop on unseen domains. The high scores are not caused by
-            the model memorising repeated websites.</p>
-          </div>
-          <div class="callout warn">
-            <p><strong>But:</strong> fewer than 1 in 10 rows share a domain, so the random split had little room for
-            this kind of leakage in the first place. The five largest domains (e.g. <code>ipfs.io</code> with 1,192 rows,
-            <code>docs.google.com</code> with 526) are all phishing.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 08 THRESHOLD AND PR CURVE ===== -->
-    <section class="section" id="threshold">
-      <div class="container">
-        <p class="eyebrow">08 · Threshold &amp; PR curve</p>
-        <h2>Trading false alarms for fewer missed attacks</h2>
-        <p class="section-intro">
-          A missed phishing URL costs more than a false alarm, so we tested a lower decision threshold.
-          Model: Random Forest on the 21 URL features without <code>URLSimilarityIndex</code>, the harder
-          URL-only setting. The threshold was chosen on <strong>training data only</strong>, then checked once on the test set.
-        </p>
-
-        <!-- Interactive toggle. All numbers are stored in the data-* attributes
-             (test set, notebook cell 86). script.js copies them into the cards below. -->
-        <div class="card threshold-card">
-          <div class="toggle" role="group" aria-label="Choose decision threshold">
-            <button class="toggle-btn active" aria-pressed="true"
-                    data-missed="158" data-alarms="79" data-recall="0.99472" data-precision="0.99735">
-              Threshold 0.5 <span class="muted">(default)</span>
-            </button>
-            <button class="toggle-btn" aria-pressed="false"
-                    data-missed="129" data-alarms="151" data-recall="0.99569" data-precision="0.99496">
-              Threshold 0.3 <span class="muted">(chosen)</span>
+        <form class="checker" id="checkForm" autocomplete="off">
+          <label for="urlInput" class="eyebrow">URL to check</label>
+          <div class="checker-row">
+            <i data-lucide="link" class="icon"></i>
+            <input id="urlInput" class="checker-input" type="text" spellcheck="false"
+                   placeholder="https://example.com/login" required>
+            <button class="btn btn-primary" id="checkBtn" type="submit">
+              <i data-lucide="search" class="icon"></i>Check
             </button>
           </div>
-
-          <!-- These values start at the 0.5 numbers and change when a button is clicked -->
-          <div class="t-stats" aria-live="polite">
-            <div><span class="t-value num miss" id="tMissed">158</span><span class="t-label">phishing missed</span></div>
-            <div><span class="t-value num" id="tAlarms" style="color:var(--warn)">79</span><span class="t-label">false alarms</span></div>
-            <div><span class="t-value num" id="tRecall">0.99472</span><span class="t-label">recall</span></div>
-            <div><span class="t-value num" id="tPrecision">0.99735</span><span class="t-label">precision</span></div>
+          <div class="examples">
+            <span class="muted">Try:</span>
+            <button type="button" class="chip" data-url="https://github.com">
+              <i data-lucide="shield-check" class="icon chip-safe"></i>github.com</button>
+            <button type="button" class="chip" data-url="https://en.wikipedia.org/wiki/Phishing">
+              <i data-lucide="shield-check" class="icon chip-safe"></i>en.wikipedia.org/wiki/Phishing</button>
+            <button type="button" class="chip" data-url="https://paypal-login-verify.xyz/account">
+              <i data-lucide="shield-x" class="icon chip-danger"></i>paypal-login-verify.xyz/account</button>
+            <button type="button" class="chip" data-url="https://r26ifh.webwave.dev/">
+              <i data-lucide="shield-x" class="icon chip-danger"></i>r26ifh.webwave.dev</button>
           </div>
-          <p class="muted t-note">Lowering the threshold from 0.5 to 0.3 catches <strong>29 more</strong> phishing URLs
-            but adds <strong>72 more</strong> false alarms (out of 29,914 phishing and 40,455 legitimate test URLs).</p>
+          <p class="status" id="status" role="status" hidden></p>
+        </form>
+
+        <!-- ===== RESULT CARD (filled by script.js, hidden until the first check) ===== -->
+        <article class="result" id="result" hidden aria-live="polite">
+          <header class="result-head">
+            <span class="verdict" id="verdict"></span>
+            <span class="result-host mono" id="resultHost"></span>
+          </header>
+          <p class="result-summary" id="summary"></p>
+
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-label">Phishing probability</span>
+              <span class="stat-value mono" id="probValue"></span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Model confidence</span>
+              <span class="stat-value mono" id="confValue"></span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Verdict from</span>
+              <span class="stat-value stat-text" id="sourceValue"></span>
+            </div>
+          </div>
+
+          <!-- Probability bar with the two band limits (30% and 70%) -->
+          <div class="meter" aria-hidden="true">
+            <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+            <div class="meter-scale mono">
+              <span>0</span><span style="left:30%">30</span><span style="left:70%">70</span><span>100</span>
+            </div>
+            <div class="meter-bands"><span>safe</span><span>suspicious</span><span>likely phishing</span></div>
+          </div>
+
+          <div class="result-cols">
+            <div>
+              <h3 class="list-title"><i data-lucide="lightbulb" class="icon"></i>Top reasons (model)</h3>
+              <ul class="reasons" id="reasons"></ul>
+            </div>
+            <div>
+              <h3 class="list-title"><i data-lucide="list-checks" class="icon"></i>Warnings (rules)</h3>
+              <ul class="warnings" id="warnings"></ul>
+            </div>
+          </div>
+          <p class="result-note muted" id="disclaimer"></p>
+        </article>
+
+        <!-- ===== EXPLAIN PANEL: chart of feature contributions (filled by script.js) ===== -->
+        <article class="explain" id="explain" hidden>
+          <h3 class="list-title"><i data-lucide="chart-bar" class="icon"></i><span id="explainTitle">Why the model gave this score</span></h3>
+          <p class="explain-help muted">Each bar is one hostname feature. We swap it for a typical value and
+            measure how much the phishing score changes. <span class="key key-up">Right: towards phishing</span>
+            <span class="key key-down">Left: towards safe</span></p>
+          <div class="chart" id="chart" role="img" aria-label="Feature contributions"></div>
+          <p class="explain-help muted">An approximate “what-if” explanation, not an exact breakdown.
+            The rule-based warnings are not part of this chart.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== STATS STRIP (real values: UCI dataset page, app/model/metrics*.json) ===== -->
+    <section class="stats-strip" aria-label="Key numbers">
+      <div class="container strip">
+        <div class="strip-item"><span class="strip-value mono">235,795</span><span class="strip-label">URLs in the PhiUSIIL dataset</span></div>
+        <div class="strip-item"><span class="strip-value mono">17</span><span class="strip-label">hostname features the model reads</span></div>
+        <div class="strip-item"><span class="strip-value mono">0.901</span><span class="strip-label">PR-AUC on unseen domains</span></div>
+        <div class="strip-item"><span class="strip-value mono">0.811</span><span class="strip-label">F1 on unseen domains</span></div>
+        <div class="strip-item"><span class="strip-value mono">6,008 <span class="arrow-sep">→</span> 940</span><span class="strip-label">false alarms, previous model → now*</span></div>
+      </div>
+      <p class="container strip-note muted">* Each model on its own test set of 65,507 hostnames; the newer test set holds only domains the model never saw, which is harder.</p>
+    </section>
+
+    <!-- ===== HOW IT WORKS ===== -->
+    <section class="section" id="how">
+      <div class="container">
+        <p class="eyebrow">How it works</p>
+        <h2>From link to verdict in four steps.</h2>
+        <p class="section-lead">The model and the rules look at different things, and neither one changes the other.
+          You always see which of them decided.</p>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num mono">01</span>
+            <i data-lucide="link" class="icon step-icon"></i>
+            <h3>URL in</h3>
+            <p class="muted">You paste a link. It is checked by the LureLens API and is not saved on the server.</p>
+          </li>
+          <li class="step">
+            <span class="step-num mono">02</span>
+            <i data-lucide="scan-line" class="icon step-icon"></i>
+            <h3>Features extracted</h3>
+            <p class="muted">The hostname is split into subdomain, name and ending (Public Suffix List), then turned
+              into 17 numbers: length, digits, hyphens, how random the name looks, and more.</p>
+          </li>
+          <li class="step">
+            <span class="step-num mono">03</span>
+            <i data-lucide="scale" class="icon step-icon"></i>
+            <h3>Model + rules</h3>
+            <p class="muted">A gradient boosting model gives a phishing probability. Separate rules read the whole URL
+              for brand names on the wrong domain, look-alikes, shorteners and redirects. Popular sites are matched
+              against the Tranco top 10,000.</p>
+          </li>
+          <li class="step">
+            <span class="step-num mono">04</span>
+            <i data-lucide="shield-check" class="icon step-icon"></i>
+            <h3>Verdict with reasons</h3>
+            <p class="muted">You get a band, the probability, the top 3 reasons, a chart of what pushed the score,
+              and every warning. You always see whether the model or the list decided.</p>
+          </li>
+        </ol>
+
+        <div class="bands">
+          <div class="band"><span class="band-name safe"><i data-lucide="shield-check" class="icon"></i>Looks safe</span>
+            <span class="mono muted">below 30%</span></div>
+          <div class="band"><span class="band-name suspicious"><i data-lucide="shield-alert" class="icon"></i>Suspicious</span>
+            <span class="mono muted">30% to 70%</span></div>
+          <div class="band"><span class="band-name likely_phishing"><i data-lucide="shield-x" class="icon"></i>Likely phishing</span>
+            <span class="mono muted">70% and above</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RESEARCH (one line) ===== -->
+    <section class="section research-line" id="research">
+      <div class="container">
+        <p class="muted">Builds on a university group project on PhiUSIIL phishing detection.</p>
+      </div>
+    </section>
+
+    <!-- ===== MODEL & LIMITS (numbers: app/model/metrics.json) ===== -->
+    <section class="section" id="model">
+      <div class="container">
+        <p class="eyebrow">Model &amp; limits</p>
+        <h2>Honest numbers, and where they stop.</h2>
+        <p class="section-lead">Tested on 65,507 hostnames from registered domains the model never saw during
+          training (PhiUSIIL dataset). These are test-set numbers, not real-world accuracy.</p>
+
+        <div class="metrics">
+          <div class="metric"><span class="metric-value mono">0.811</span><span class="metric-label">F1 score</span></div>
+          <div class="metric"><span class="metric-value mono">0.901</span><span class="metric-label">PR-AUC</span></div>
+          <div class="metric"><span class="metric-value mono">95%</span><span class="metric-label">of “phishing” calls were right (precision)</span></div>
+          <div class="metric"><span class="metric-value mono">71%</span><span class="metric-label">of phishing hosts were caught (recall)</span></div>
         </div>
 
-        <div class="grid-2">
-          <figure class="figure">
-            <div class="paper">
-              <img src="assets/figures/pr-curve.png" width="594" height="490" loading="lazy"
-                   alt="Precision-recall curve of the Random Forest URL-only model without URLSimilarityIndex">
-            </div>
-            <figcaption>Precision–recall curve on the test set, PR-AUC = 0.99858.</figcaption>
-          </figure>
-          <figure class="figure">
-            <div class="paper">
-              <img src="assets/figures/pr-curve-zoomed.png" width="593" height="490" loading="lazy"
-                   alt="Zoomed precision-recall curve with points for thresholds 0.5 and 0.3">
-            </div>
-            <figcaption>Zoomed top-right corner. Red = threshold 0.5, green = threshold 0.3.</figcaption>
-          </figure>
-        </div>
-
-        <!-- How 0.3 was chosen: out-of-fold predictions on the TRAIN set (notebook cell 82) -->
-        <h3>How 0.3 was chosen (training data, out-of-fold)</h3>
-        <p class="muted">Rule: keep recall above 0.995 and precision above 0.99. Threshold 0.3 is the lowest value that meets both.</p>
+        <h3>What each band meant on the test set</h3>
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr><th>Threshold</th><th>Recall</th><th>Precision</th><th>Missed</th><th>False alarms</th></tr>
-            </thead>
+            <thead><tr><th>Band</th><th>Share of test hosts</th><th>Really phishing</th></tr></thead>
             <tbody>
-              <tr><td>0.50</td><td>0.99431</td><td>0.99705</td><td>397</td><td>205</td></tr>
-              <tr><td>0.40</td><td>0.99474</td><td>0.99577</td><td>367</td><td>295</td></tr>
-              <tr class="best"><td>0.30</td><td>0.99523</td><td>0.99375</td><td>333</td><td>437</td></tr>
-              <tr><td>0.20</td><td>0.99585</td><td class="miss">0.98895</td><td>290</td><td>777</td></tr>
-              <tr><td>0.10</td><td>0.99655</td><td class="miss">0.97895</td><td>241</td><td>1,496</td></tr>
-              <tr><td>0.05</td><td>0.99675</td><td class="miss">0.96502</td><td>227</td><td>2,522</td></tr>
+              <tr><td>Looks safe</td><td class="mono">65.1%</td><td class="mono">13.6%</td></tr>
+              <tr><td>Suspicious</td><td class="mono">8.6%</td><td class="mono">41.6%</td></tr>
+              <tr><td>Likely phishing</td><td class="mono">26.4%</td><td class="mono">98.0%</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="table-note">Red = precision below the 0.99 rule. These are training-set numbers; the toggle above shows the test set.</p>
+        <p class="muted small">The probabilities are well calibrated on this data: on average a score is off by less
+          than 1 point (expected calibration error 0.006).</p>
+
+        <h3>Limits</h3>
+        <ul class="limits">
+          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>“Looks safe” is not a guarantee.</strong>
+            The model only sees the hostname. A phishing page on a normal-looking or hacked domain looks safe:
+            13.6% of “safe” test hosts were phishing, and about 3 in 10 phishing hosts were missed.</span></li>
+          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>The dataset has a shortcut.</strong>
+            In PhiUSIIL every legitimate URL looks like <span class="mono">https://www.name.tld</span> with no path.
+            A model that saw the full URL scored F1 0.996 but called github.com phishing. That is why LureLens'
+            model uses the hostname only.</span></li>
+          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>Some labels are wrong.</strong>
+            The dataset marks a few big sites as phishing, so the model alone gives chat.openai.com 84%.
+            The well-known list corrects such cases, and the result card always shows which part decided.</span></li>
+          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>The well-known list is a snapshot.</strong>
+            It is the Tranco list of 1 December 2026, and popular sites can still host harmful pages.</span></li>
+          <li><i data-lucide="triangle-alert" class="icon"></i><span><strong>Not a security product.</strong>
+            Use LureLens as a second opinion, never as the only reason to trust a link.</span></li>
+        </ul>
       </div>
     </section>
 
-    <!-- ===== 09 LIVE DEMO: PhishGuard (the "Try it live" form will be added here) ===== -->
-    <section class="section" id="demo">
-      <div class="container">
-        <p class="eyebrow">09 · Live demo</p>
-        <h2>PhishGuard: a hostname-only demo</h2>
-
-        <!-- Honest disclaimer. Numbers: app/model/metrics.json (v2) and metrics_v1_full_url.json (v1) -->
-        <div class="callout warn demo-note">
-          <p><strong>Research demo, not a security tool.</strong> PhishGuard was trained on the PhiUSIIL dataset and
-          looks only at a URL's hostname. It can be wrong on real URLs; for example, it currently flags
-          <code>google.com</code> as phishing, because Google hosts appear in PhiUSIIL only as phishing.
-          Do not use it to decide whether a site is safe.</p>
+    <!-- ===== ABOUT ===== -->
+    <section class="section" id="about">
+      <div class="container about">
+        <div>
+          <p class="eyebrow">About</p>
+          <h2>Built by Muhammad Rehan.</h2>
+          <p class="muted">LureLens checks links for signs of phishing. A small machine learning model reads the
+            hostname, simple rules read the whole URL, and the result always shows which of them decided.</p>
+          <p class="muted">Built with FastAPI, scikit-learn and tldextract on the back end, and plain HTML, CSS and
+            JavaScript on the front end.</p>
         </div>
-
-        <!-- "Try it live" form. JavaScript (script.js) sends the URL to the API
-             and fills in the result card below. The API address is set in CONFIG. -->
-        <div class="card demo-card">
-          <form id="demoForm" class="demo-form">
-            <label for="urlInput" class="demo-label">Enter a URL to check</label>
-            <div class="demo-input-row">
-              <input id="urlInput" name="url" type="text" class="demo-input"
-                     placeholder="https://example.com" autocomplete="off"
-                     value="https://login-verify-paypal.example.xyz/account">
-              <button type="submit" class="btn btn-primary" id="checkBtn">Check</button>
-            </div>
-            <!-- A few one-click examples -->
-            <div class="demo-examples">
-              <span class="muted">Try:</span>
-              <button type="button" class="chip" data-url="https://github.com">github.com</button>
-              <button type="button" class="chip" data-url="https://www.amazon.com">amazon.com</button>
-              <button type="button" class="chip" data-url="https://r26ifh.webwave.dev/">r26ifh.webwave.dev</button>
-              <button type="button" class="chip" data-url="http://citynational.web364.s236.goserver.host">citynational.web364…host</button>
-            </div>
-          </form>
-
-          <!-- Result area: hidden until the first check (script.js shows it) -->
-          <div id="demoResult" class="demo-result" hidden>
-            <div class="result-head">
-              <span class="result-badge" id="resultBadge">—</span>
-              <span class="result-host muted" id="resultHost"></span>
-            </div>
-
-            <!-- Confidence bar: width + color set from the phishing probability -->
-            <div class="conf">
-              <div class="conf-labels">
-                <span>Phishing probability</span>
-                <span class="num" id="confValue">0%</span>
-              </div>
-              <div class="conf-track"><div class="conf-fill" id="confFill"></div></div>
-            </div>
-
-            <p class="result-reasons-title muted">Top reasons:</p>
-            <ul class="result-reasons" id="resultReasons"></ul>
-            <p class="result-disclaimer muted" id="resultDisclaimer"></p>
-          </div>
-
-          <!-- Shown while waiting / on error -->
-          <p class="demo-status muted" id="demoStatus" hidden></p>
-        </div>
-
-        <p class="muted">
-          Why hostname only? In PhiUSIIL every legitimate URL looks like <code>https://www.name.tld</code> with no path.
-          A first URL model (21 features, full URL) scored F1 <span class="num">0.99639</span> on the test set but called
-          <code>github.com</code> and Wikipedia pages phishing, because it had learned that shortcut. With only the
-          normalized hostname, and each host used once so none is in both train and test, the test F1 drops to
-          <span class="num">0.74806</span>. That gap shows how much of the 99% came from how the dataset was collected.
-        </p>
-      </div>
-    </section>
-
-    <!-- ===== 10 LIMITATIONS ===== -->
-    <section class="section" id="limitations">
-      <div class="container">
-        <p class="eyebrow">10 · Limitations</p>
-        <h2>What these results can and cannot show</h2>
-        <p class="section-intro">
-          A 99%+ score can mislead if the data is imbalanced, if information leaks from test to train, or if the
-          evaluation is set up wrongly. Here is what was checked, and what is still open.
-        </p>
-
-        <!-- Verified vs not proved: notebook cell 91 -->
-        <div class="grid-2">
-          <div class="card verdict verdict-ok">
-            <h3>Verified</h3>
-            <ul>
-              <li>Classes are close to balanced (57.49% / 42.51%).</li>
-              <li>Duplicate URLs and identical rows were removed.</li>
-              <li>The scaler was fitted on training data only.</li>
-              <li>The threshold was chosen on training data only.</li>
-              <li>A split by domain did not lower the scores.</li>
-            </ul>
-          </div>
-          <div class="card verdict verdict-open">
-            <h3>Not proved</h3>
-            <ul>
-              <li>All scores come from a single split.</li>
-              <li>Settings were not re-tuned for the domain split.</li>
-              <li>How <code>URLSimilarityIndex</code> is computed could not be checked, so leakage through it cannot be ruled out.</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Limitations and future work: report sections 6.3 and 6.4 -->
-        <div class="grid-2 limits">
-          <div>
-            <h3>Limitations</h3>
-            <ul class="plain-list">
-              <li>All data comes from one source, and most experiments use one random split.</li>
-              <li>The URL / page feature grouping is based only on feature names.</li>
-              <li>The domain-split test reused settings tuned on the random split.</li>
-              <li>The threshold study used one model and one feature set.</li>
-              <li>Impurity-based feature importance can be biased.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Future work</h3>
-            <ul class="plain-list">
-              <li>Repeat with several seeds or full cross-validation.</li>
-              <li>Test on other phishing datasets (cross-dataset validation).</li>
-              <li>Rebuild <code>URLSimilarityIndex</code> from raw data, then repeat the URL-only study.</li>
-              <li>Explain the models with permutation importance or SHAP.</li>
-              <li>Re-tune the models inside the domain split.</li>
-              <li>Try gradient boosting and deep learning, and check if they suit live use.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="callout">
-          <p><strong>Bottom line:</strong> PhiUSIIL looks easy to classify, but simple models lean heavily on one
-          feature whose calculation cannot be checked. Before any real use, a model should be validated on data
-          collected elsewhere, with the features rebuilt from the original URLs and pages.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 11 LINKS ===== -->
-    <section class="section" id="links">
-      <div class="container">
-        <p class="eyebrow">11 · Links</p>
-        <h2>Code, report and data</h2>
-
-        <div class="grid-3 link-cards">
-          <!-- Project repository on GitHub -->
-          <a class="card link-card" href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener">
-            <span class="link-kind">GitHub</span>
-            <h3>Source code</h3>
-            <p class="muted">Notebook, PhishGuard API and this website.</p>
-            <span class="link-go">Open on GitHub →</span>
+        <div class="about-links">
+          <a class="link-row" href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener">
+            <i data-lucide="github" class="icon"></i>
+            <span><strong>Source code</strong><span class="muted">API, model training, tests and this site</span></span>
+            <i data-lucide="arrow-right" class="icon arrow"></i>
           </a>
-
-          <!-- The PDF is copied into docs/assets/ because GitHub Pages only serves the docs/ folder -->
-          <a class="card link-card" href="assets/ML_Project_Report.pdf" target="_blank" rel="noopener">
-            <span class="link-kind">PDF · 19 pages</span>
-            <h3>Full report</h3>
-            <p class="muted">Method, all result tables, discussion and IEEE references.</p>
-            <p class="credit"></p>
-            <span class="link-go">Read the report →</span>
-          </a>
-
-          <a class="card link-card" href="https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset" target="_blank" rel="noopener">
-            <span class="link-kind">UCI · CC BY 4.0</span>
-            <h3>PhiUSIIL dataset</h3>
-            <p class="muted">235,795 URLs with 50 numeric features, by Prasad &amp; Chandra (2024).</p>
-            <span class="link-go">View dataset →</span>
+          <a class="link-row" href="https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset" target="_blank" rel="noopener">
+            <i data-lucide="server" class="icon"></i>
+            <span><strong>Dataset</strong><span class="muted">PhiUSIIL Phishing URL Dataset by A. Prasad &amp; S. Chandra, UCI, CC BY 4.0</span></span>
+            <i data-lucide="arrow-right" class="icon arrow"></i>
           </a>
         </div>
       </div>
@@ -760,11 +286,10 @@ URLSimilarityIndex &gt;  98.44
   <!-- ===== FOOTER ===== -->
   <footer class="footer">
     <div class="container footer-inner">
-      <p>© 2026 M Rehan</p>
-      <p class="muted">Data: PhiUSIIL Phishing URL Dataset (UCI id 967), CC BY 4.0.</p>
-      <a href="#top">Back to top ↑</a>
+      <span class="brand small-brand"><i data-lucide="scan-line" class="icon"></i>LureLens</span>
+      <span class="muted">© 2026 Muhammad Rehan. A second opinion, not a security product.</span>
+      <a href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener">GitHub</a>
     </div>
   </footer>
-
 </body>
 </html>

@@ -1,77 +1,83 @@
-# Beyond 99% Accuracy: Phishing URL Detection with Feature Dependence Analysis and Robustness Evaluation
+# LureLens
 
-**Author:** M Rehan
+A phishing URL checker. Paste a link and LureLens tells you whether it looks safe, suspicious or
+likely phishing, how sure it is, and why.
 
-## About the project
-Many studies report 99% or higher scores for phishing URL detection. This project asks why the scores are so high and how far we can trust them.
-We train five models and then test the result with four extra checks:
+**Author:** Muhammad Rehan
 
-1. **Ablation:** remove `URLSimilarityIndex` and train again.
-2. **URL-only vs page-only features:** can a phishing URL be found before the page is opened?
-3. **Robustness:** random split vs a split by `Domain` (unseen websites).
-4. **Threshold tuning and PR curve:** a lower threshold to miss fewer phishing URLs.
+## How it works
+1. **Model (hostname only).** A gradient boosting model reads 17 features of the hostname (length,
+   digits, hyphens, the domain ending, how random the name looks, ...) and returns a phishing
+   probability. The hostname is split with the Public Suffix List (tldextract, offline).
+2. **Rules (whole URL).** Fixed checks add warnings: brand names on the wrong domain, look-alike
+   spellings, IP addresses, punycode, link shorteners, redirects, risky downloads and more. They never
+   change the model's probability.
+3. **Well-known list.** Registered domains in the Tranco top 10,000 count as safe, except
+   subdomains on shared hosting (e.g. `name.weebly.com`), user-content pages (e.g. Google Forms), or
+   links with a serious warning, a shortener or a redirect.
 
-We also explain why a 99%+ score needs care (data leakage, imbalance, evaluation method).
+The verdict bands are: below 0.30 *safe*, 0.30 to 0.70 *suspicious*, 0.70 and above *likely phishing*.
+Every result says whether the model or the well-known list decided.
 
-## Dataset
-PhiUSIIL Phishing URL Dataset, UCI id 967, CC BY 4.0.
-https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
+## Results (test set, phishing class)
+Test set: 65,507 hostnames from registered domains the model never saw during training
+(split grouped by registered domain, 60/10/30). **These are test-set numbers, not real-world accuracy.**
 
-The label is **inverted: 1 = legitimate, 0 = phishing**. Phishing is the positive class (`pos_label=0`) in all metrics.
-See `Dataset/Dataset_Information.txt` for details.
+| Metric | Value |
+|---|---|
+| F1 | 0.811 |
+| PR-AUC | 0.901 |
+| Precision | 0.950 |
+| Recall | 0.708 |
+| Expected calibration error | 0.006 |
+| Model file | 0.38 MB |
 
-## Folder structure
+| Band | Share of test hosts | Really phishing |
+|---|---|---|
+| Safe | 65.1% | 13.6% |
+| Suspicious | 8.6% | 41.6% |
+| Likely phishing | 26.4% | 98.0% |
+
+## Limits
+- The model only sees the hostname: a phishing page on a normal-looking or hacked domain looks safe.
+  About 3 in 10 phishing hosts in the test set were missed.
+- In PhiUSIIL every legitimate URL is `https://www.name.tld` with no path. An earlier model that read
+  the full URL scored F1 0.996 on the test set but called `github.com` phishing, so LureLens uses the
+  hostname only.
+- Some dataset labels are wrong (a few big sites are labelled phishing). The well-known list
+  corrects such cases.
+- The well-known list is a snapshot (Tranco list N2V3W, 1 December 2026).
+- Not a security product: use it as a second opinion.
+
+## Run locally
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r app/requirements-train.txt
+
+# API -> http://127.0.0.1:8000/docs
+uvicorn main:app --app-dir app --reload --port 8000
 ```
-Code/            ML_Project.ipynb, requirements.txt
-Report/          ML_Project_Report.pdf
-Dataset/         Dataset_Information.txt, PhiUSIIL_Phishing_URL_Dataset.csv
-README.md
+Open `docs/index.html` with VS Code Live Server. On localhost the page calls the API on port 8000.
+
+**Tests:** `cd app && python -m pytest`
+
+**Retrain:** `python app/train_url_model.py`. The first run downloads the dataset with `ucimlrepo`
+(UCI id 967) into `app/data/` (not committed).
+
+## Project structure
+```
+app/            FastAPI API, features, rules, training, tests, saved model and lists
+docs/           Website (HTML, CSS, JavaScript)
+DEPLOY.md       Deployment notes
 ```
 
-## How to run
-**Google Colab:** upload `ML_Project.ipynb`, upload `PhiUSIIL_Phishing_URL_Dataset.csv` to the Colab file panel, then use Runtime > Run all.
+## Credits
+- **Dataset:** PhiUSIIL Phishing URL Dataset by A. Prasad and S. Chandra, UCI Machine Learning
+  Repository (id 967), licensed under CC BY 4.0.
+  https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
+  Paper: A. Prasad and S. Chandra, "PhiUSIIL: A diverse security profile empowered phishing URL
+  detection framework based on similarity index and incremental learning," *Computers & Security*,
+  vol. 136, 103545, 2024. doi:10.1016/j.cose.2023.103545
+- **Well-known domains:** Tranco list (https://tranco-list.eu), list id N2V3W.
 
-**Windows or Linux:**
-```
-pip install -r Code/requirements.txt
-```
-Keep the CSV in the `Dataset/` folder, open `Code/ML_Project.ipynb` and run all cells. The notebook finds the CSV by itself and saves result tables in a `results/` folder.
-Full run time is long because SVM and KNN are slow (Colab: about 1 to 2 hours, not measured exactly).
-
-Python libraries: pandas, numpy, scikit-learn, matplotlib (versions in `requirements.txt`). Random seed: 42.
-
-## Method in short
-- Cleaning: 425 repeated URLs and 808 rows with identical features removed. 234,562 rows remain.
-- Stratified 70/30 split (164,193 train, 70,369 test). The scaler is fitted on training data only, inside a Pipeline.
-- Baseline: DummyClassifier (majority class).
-- Models: Logistic Regression, Decision Tree, Random Forest, SVM, KNN. GridSearchCV with 3-fold CV and F1 of the phishing class. SVM and KNN are tuned on a 30,000-row sample of the training set.
-- Metrics: Precision, Recall, F1, PR-AUC, ROC-AUC, confusion matrix.
-
-## Main results (test set, phishing class)
-
-
-| Model | F1 | Phishing missed | False alarms |
-|---|---|---|---|
-| Dummy (baseline) | 0.00000 | 29,914 | 0 |
-| Logistic Regression | 0.99985 | 9 | 0 |
-| Decision Tree | 0.99997 | 2 | 0 |
-| Random Forest | 0.99997 | 2 | 0 |
-| SVM | 0.99983 | 10 | 0 |
-| KNN | 0.99836 | 81 | 17 |
-
-**Ablation (without URLSimilarityIndex), F1 before to after:** Decision Tree 0.99997 to 0.99880, Logistic Regression 0.99985 to 0.99920, Random Forest 0.99997 to 0.99983, SVM 0.99983 to 0.99965, KNN 0.99836 to 0.99732.
-
-**URL-only vs page-only (Random Forest F1):** 22 URL features 0.99992, 21 URL features without URLSimilarityIndex 0.99603, 28 page features 0.99789.
-
-**Domain group split:** Decision Tree F1 1.00000, Logistic Regression F1 0.99989. The scores did not drop on unseen domains.
-
-**Threshold (Random Forest, 21 URL features):** threshold 0.5 gives 158 missed and 79 false alarms. Threshold 0.3 (chosen on training data) gives 129 missed and 151 false alarms.
-
-## Limitations
-- All results come from one dataset and mostly one split.
-- The URL/page feature grouping is based on feature names.
-- We could not verify how `URLSimilarityIndex` is calculated.
-- The group-split check used settings tuned on the random split.
-
-## References
-The full IEEE reference list is in the report.
+Builds on a university group project on PhiUSIIL phishing detection.

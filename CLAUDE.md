@@ -7,8 +7,18 @@
 - Backend: `app/` (FastAPI). Website: `docs/` (static, GitHub Pages).
 
 ## Working rules
-- After every step, update PROGRESS.md to match the current repo. Remove anything that no longer
-  exists or was replaced. Never keep old history there.
+- After every step, update PROGRESS.md to match the repo and remove anything that no longer exists.
+- PROGRESS.md is always written in simple Roman Urdu. Everything else in the repo (code, comments,
+  website text, README) stays in English.
+- Push to GitHub after every step. Use only free tools and free tiers (Vercel, Hugging Face Spaces,
+  GitHub Pages, Codespaces). Never suggest paid services.
+- Work on localhost first. Deploy (Vercel for the site, Hugging Face Spaces for the API) after the
+  redesign, before the browser extension.
+- Local preview: API with `uvicorn main:app --app-dir app --reload --port 8000`, site with
+  VS Code Live Server.
+- Talk to me in simple English.
+- Never commit or push. Never add Co-Authored-By or any Claude credit to commits. Only give me the
+  git commands to run myself.
 
 ## Feature plan (build in this order)
 1. **Live URL checker**: verdict band (safe / suspicious / likely phishing), confidence and the
@@ -19,37 +29,49 @@
 Maybe later: history, share.
 
 ## Design rules for the website (`docs/`)
-Apply these in the design step. Do not change the site until that step starts.
+Apply these to all work on the site.
 
 ### Style: minimalism
-- Lots of white space, one accent colour, clean typography.
+- Lots of white space, monochrome (black, white, greys), clean typography. No accent colour.
 - Few borders and no heavy shadows or gradients. Let spacing and type create the structure.
 
-### Colour scheme: Forest
-| Token | Hex | Use | Contrast on background |
-|---|---|---|---|
-| background | `#FAF7F0` | page background | – |
-| surface | `#FFFFFF` | cards, inputs | – |
-| text | `#1C2B24` | body text and headings | 13.8 : 1 |
-| text-muted | `#5F6F67` | secondary text, captions | 5.0 : 1 |
-| border | `#E6E0D2` | dividers, input borders | decorative only |
-| primary | `#0F3D2E` | buttons, links, headings accent | 11.4 : 1 |
-| accent | `#34D399` | the ONE accent: highlights, focus ring, icons, fills | 1.8 : 1, never for text on light backgrounds |
-| safe | `#15803D` | "Looks safe" verdict text and icon | 4.7 : 1 |
-| warning | `#B45309` | "Suspicious" verdict, medium warnings | 4.7 : 1 |
-| danger | `#B91C1C` | "Likely phishing" verdict, high warnings | 6.1 : 1 |
+### Colours: Monochrome
+Black, white and greys only. **No accent colour.** Colour is used only for verdicts.
+Dark mode is the default; keep the light/dark toggle. Every colour is a CSS variable on `:root`
+(dark) and `:root[data-theme="light"]`. All text must be at least 4.5 : 1.
 
-- Keep every colour as a CSS variable on `:root`.
-- The accent is fine for text only on the dark primary (`#34D399` on `#0F3D2E` = 6.3 : 1).
-- A verdict never relies on colour alone: always show an icon and a text label next to it.
+| Token | Dark | Light | Use |
+|---|---|---|---|
+| bg | `#000000` | `#FFFFFF` | page background |
+| surface | `#111111` | `#F4F4F5` | cards, inputs |
+| border | `#27272A` | `#E4E4E7` | lines (decorative) |
+| text | `#FAFAFA` | `#09090B` | body text, headings, links, icons, focus ring |
+| muted | `#A1A1AA` | `#52525B` | secondary text, captions |
+| btn-bg / btn-text | `#FAFAFA` / `#000000` | `#09090B` / `#FFFFFF` | buttons: white on the black page, black on the white page |
+
+**Verdict colours** (the only colour on the site):
+
+| Verdict | Fill (bars, both modes) | Text and icons, dark | Text and icons, light |
+|---|---|---|---|
+| safe | `#22C55E` | `#22C55E` | `#166534` |
+| suspicious | `#F59E0B` | `#F59E0B` | `#92400E` |
+| phishing | `#EF4444` | `#EF4444` | `#B91C1C` |
+
+In light mode the fill colours are too faint as text (green 2.3, amber 2.2, red 3.8 : 1 on white),
+so verdict text and icons use the darker shades. Lowest text contrast: dark phishing on cards 5.0,
+light phishing on cards 5.9, buttons 19.9.
+
+A verdict never relies on colour alone: always show an icon and a text label next to it.
 
 ### Typography
-- **Geist** (Google Fonts) for all text; **Geist Mono** for URLs and numbers.
-- Set a clear type scale (sizes, weights, line heights) and consistent spacing tokens.
-  Do not rely on system default fonts.
+- **Plus Jakarta Sans** (bold, geometric) for headings and the logo.
+- **Inter** for body text.
+- **JetBrains Mono** only for URLs and numbers.
+- All from Google Fonts. Use the type scale and spacing tokens in `style.css`, not system fonts.
 
 ### Icons
-- **Lucide**, outline only, one consistent stroke width.
+- **Lucide** only, outline, one size (20px) and one stroke (1.75) everywhere, set by `--icon` and
+  `--icon-stroke` in `style.css`. Do not override icon sizes per element.
 - No emoji icons anywhere on the site.
 
 ### Page structure (it should feel like a real product)

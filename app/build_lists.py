@@ -33,10 +33,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from dataset import load_phiusiil
 from features import normalize_host, parse_host
 
 APP_DIR = Path(__file__).parent
-DATA_PATH = APP_DIR.parent / "Dataset" / "PhiUSIIL_Phishing_URL_Dataset.csv"
 MODEL_DIR = APP_DIR / "model"
 TOP_N = 10_000
 MIN_PHISH = 3
@@ -81,7 +81,7 @@ def main():
     print(f"Well-known list: {len(kept)} domains ({skipped} public-suffix entries skipped) -> {out.name}")
 
     # ---------- 2) shared hosting ----------
-    df = pd.read_csv(DATA_PATH, encoding="utf-8-sig", usecols=["URL", "label"])
+    df = load_phiusiil()[["URL", "label"]]
     df["host"] = df["URL"].map(html.unescape).map(normalize_host)
     df = df.drop_duplicates(subset="host")
     parts = df["host"].map(parse_host)

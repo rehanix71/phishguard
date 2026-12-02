@@ -42,6 +42,13 @@ def test_response_shape():
     assert 0 <= p <= 1
     assert r["model"]["confidence"] == pytest.approx(max(p, 1 - p), abs=1e-4)
     assert len(r["model"]["reasons"]) <= 3
+    contribs = r["model"]["contributions"]
+    assert len(contribs) == 17
+    sizes = [abs(c["effect"]) for c in contribs]
+    assert sizes == sorted(sizes, reverse=True)
+    # the top reason is the same feature as the biggest contribution pushing that way
+    if r["model"]["reasons"]:
+        assert r["model"]["reasons"][0]["feature"] in {c["feature"] for c in contribs[:3]}
     assert r["disclaimer"]
 
 

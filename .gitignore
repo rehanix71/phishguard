@@ -2,8 +2,8 @@
 PROGRESS.md
 app/.venv/
 
-# Large dataset file (download from UCI, see Dataset_Information.txt)
-Dataset/*.csv
+# Dataset cache (app/dataset.py downloads PhiUSIIL from UCI)
+app/data/
 
 # Python cache files
 __pycache__/

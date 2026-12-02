@@ -2,7 +2,8 @@
 train_url_model.py: train the LureLens model (v3, hostname-only).
 
 Steps:
-  1. Load the PhiUSIIL CSV and remove duplicates (same steps as the notebook)
+  1. Load PhiUSIIL (dataset.py downloads it once) and remove duplicate URLs
+     and rows with identical feature values
   2. Reduce every URL to its normalized hostname (see features.py)
      - drop hosts that appear with BOTH labels (cannot be learned)
      - keep each host once
@@ -46,10 +47,10 @@ from sklearn.metrics import (average_precision_score, brier_score_loss,
                              recall_score)
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 
+from dataset import load_phiusiil
 from features import FEATURE_NAMES, extract_features, normalize_host, parse_host
 
 APP_DIR = Path(__file__).parent
-DATA_PATH = APP_DIR.parent / "Dataset" / "PhiUSIIL_Phishing_URL_Dataset.csv"
 MODEL_DIR = APP_DIR / "model"
 MODEL_FILE = "lurelens_model.joblib"
 SEED = 42
@@ -114,13 +115,13 @@ def band_of(p):
 
 
 def main():
-    # ---------- 1) Load and clean (same as notebook) ----------
-    df = pd.read_csv(DATA_PATH, encoding="utf-8-sig")
+    # ---------- 1) Load and clean ----------
+    df = load_phiusiil()
     print("Rows loaded:", len(df))
     df = df.drop_duplicates(subset="URL")
     numeric = df.select_dtypes(include="number").columns.drop("label")
     df = df.drop_duplicates(subset=list(numeric)).reset_index(drop=True)
-    print("After notebook cleaning (duplicate URLs + identical rows):", len(df))
+    print("After cleaning (duplicate URLs + identical rows):", len(df))
 
     # ---------- 2) Hostname level ----------
     # html.unescape: some dataset URLs contain "&amp;" instead of "&"
