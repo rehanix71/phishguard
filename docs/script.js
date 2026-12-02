@@ -1,13 +1,14 @@
 /* =========================================================
    script.js: LureLens front page (no frameworks)
    1) API address  2) Icons, nav, theme  3) Checker form  4) Result card
+   5) Show details: explain chart
    ========================================================= */
 
 /* ---------- 1) API address ----------
    - On your own computer (localhost, any port, e.g. Live Server) -> the local API on port 8000
    - In GitHub Codespaces (…-5500.app.github.dev) -> the same codespace on port 8000
-   - On the live site -> PUBLIC_API_URL (empty until the API is deployed) */
-const PUBLIC_API_URL = "";
+   - Anywhere else (the live site on Vercel) -> the API on Hugging Face Spaces */
+const PUBLIC_API_URL = "https://rehanix71-lurelens-api.hf.space";
 
 function apiBase() {
   const { hostname, protocol } = window.location;
@@ -71,38 +72,68 @@ form.addEventListener("submit", (event) => {
   if (url) checkUrl(url);
 });
 
-// Status line under the form: "Checking…" or an error
-function setStatus(text, isError) {
+// Status line under the form. kind: "loading", "offline" or "error"
+const STATUS_ICON = { loading: "loader-circle", offline: "cloud-off", error: "triangle-alert" };
+function setStatus(text, kind) {
   statusEl.hidden = !text;
-  statusEl.classList.toggle("error", !!isError);
+  statusEl.classList.toggle("error", kind !== "loading");
   statusEl.replaceChildren();
   if (!text) return;
-  statusEl.append(icon(isError ? "triangle-alert" : "loader-circle", isError ? "" : "spin"), text);
+  statusEl.append(icon(STATUS_ICON[kind], kind === "loading" ? "spin" : ""), text);
   drawIcons();
 }
 
+const OFFLINE_MESSAGE = "The checker is offline, try again soon.";
+const BAD_URL_MESSAGE = "That does not look like a link. Check it and try again.";
+// The free Space sleeps when nobody uses it; the first check after that can be slow.
+const TIMEOUT_MS = 60000;
+const SLOW_MS = 6000; // after this, explain the wait
+
 async function checkUrl(url) {
-  if (!API_URL) {
-    setStatus("The live API is not deployed yet. Run the site locally to try it.", true);
-    return;
-  }
   checkBtn.disabled = true;
-  setStatus("Checking…");
-  try {
-    const response = await fetch(API_URL + "/predict", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: url }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail ? String(data.detail) : "API error " + response.status);
-    showResult(data);
+  setStatus("Checking…", "loading");
+  let data = null;
+  let problem = null; // [message, kind]
+
+  if (!API_URL) {
+    problem = [OFFLINE_MESSAGE, "offline"]; // live API not deployed yet
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    const slowTimer = setTimeout(() => setStatus("Waking up the checker, this can take up to a minute…", "loading"), SLOW_MS);
+    try {
+      const response = await fetch(API_URL + "/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url }),
+        signal: controller.signal,
+      });
+      const body = await response.json().catch(() => null);
+      if (response.ok && body) {
+        data = body;
+      } else if (response.status >= 500 || !body) {
+        problem = [OFFLINE_MESSAGE, "offline"]; // server error or not our API
+      } else {
+        // 4xx: our API explains what is wrong with the URL in "detail"
+        problem = [typeof body.detail === "string" ? body.detail : BAD_URL_MESSAGE, "error"];
+      }
+    } catch (err) {
+      // network error, CORS, or timeout: the API could not be reached
+      console.warn("LureLens API not reachable at " + API_URL, err);
+      problem = [OFFLINE_MESSAGE, "offline"];
+    } finally {
+      clearTimeout(timer);
+      clearTimeout(slowTimer);
+    }
+  }
+
+  checkBtn.disabled = false;
+  if (data) {
     setStatus("");
-  } catch (err) {
-    const offline = err instanceof TypeError; // fetch itself failed: API not running
-    setStatus(offline ? "Could not reach the API at " + API_URL + ". Is it running?" : err.message, true);
-  } finally {
-    checkBtn.disabled = false;
+    showResult(data);
+  } else {
+    resultEl.hidden = true; // do not leave an old result next to the message
+    setStatus(problem[0], problem[1]);
   }
 }
 
@@ -169,7 +200,44 @@ function showResult(data) {
   });
   document.getElementById("warningsBlock").hidden = data.warnings.length === 0;
 
+  showChart(data);
   resultEl.hidden = false;
   drawIcons();
   resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- 5) Show details: explain chart ----------
+   Uses model.contributions from the API: one "what-if" effect per feature,
+   already sorted by size. Bars grow from the middle line:
+   right = pushes towards phishing, left = pushes towards safe. */
+const CHART_ROWS = 8;
+const MIN_SCALE = 0.05; // so tiny effects do not look huge
+
+function showChart(data) {
+  const m = data.model;
+  const rows = (m.contributions || []).slice(0, CHART_ROWS);
+  const details = document.getElementById("details");
+  details.open = false; // closed for every new check
+  details.hidden = rows.length === 0;
+  if (!rows.length) return;
+
+  let title = "Why the model scored it " + Math.round(m.phishing_probability * 100) + "%";
+  if (data.verdict_source === "well_known_list") title += " (the well-known list decided this one)";
+  document.getElementById("explainTitle").textContent = title;
+
+  const scale = Math.max(MIN_SCALE, ...rows.map((c) => Math.abs(c.effect)));
+  const chart = document.getElementById("chart");
+  chart.replaceChildren();
+  rows.forEach((c) => {
+    const points = Math.round(c.effect * 100);
+    const sign = points > 0 ? "+" : points < 0 ? "−" : "";
+    const track = el("span", "bar-track");
+    track.setAttribute("aria-hidden", "true");
+    const bar = el("span", "bar " + (c.effect >= 0 ? "up" : "down"));
+    bar.style.width = (Math.abs(c.effect) / scale) * 50 + "%"; // 50% = half the track
+    track.append(bar);
+    const row = el("li", "bar-row");
+    row.append(el("span", "bar-label", c.label), track, el("span", "bar-value", sign + Math.abs(points) + " pts"));
+    chart.append(row);
+  });
 }

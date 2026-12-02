@@ -5,6 +5,9 @@ likely phishing, how sure it is, and why.
 
 **Author:** Muhammad Rehan
 
+**Live:** https://checklure.vercel.app · **API:** https://rehanix71-lurelens-api.hf.space
+([interactive docs](https://rehanix71-lurelens-api.hf.space/docs))
+
 ## How it works
 1. **Model (hostname only).** A gradient boosting model reads 17 features of the hostname (length,
    digits, hyphens, the domain ending, how random the name looks, ...) and returns a phishing
@@ -59,23 +62,42 @@ holds only domains the model never saw, which is harder, so the two are not a pe
 ## Run locally
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r app/requirements-train.txt
+pip install -r app/requirements.txt
 
 # API -> http://127.0.0.1:8000/docs
 uvicorn main:app --app-dir app --reload --port 8000
 ```
-Open `docs/index.html` with VS Code Live Server. On localhost the page calls the API on port 8000.
+Open `docs/index.html` with VS Code Live Server. On localhost the page calls the API on port 8000;
+the live site calls the Hugging Face API.
 
-**Tests:** `cd app && python -m pytest`
+## Deploy
+The API runs on Hugging Face Spaces (Docker, free CPU) and the site on Vercel (Hobby, free), which
+redeploys on every push to `main`. Free Spaces sleep when idle, so the first check after a quiet
+period can take up to a minute. Step-by-step: [DEPLOY.md](DEPLOY.md).
 
-**Retrain:** `python app/train_url_model.py`. The first run downloads the dataset with `ucimlrepo`
-(UCI id 967) into `app/data/` (not committed).
+## Requirements files
+| File | For |
+|---|---|
+| `app/requirements.txt` | Running the API |
+| `app/requirements-dev.txt` | Running the tests (adds pytest and httpx2) |
+| `app/requirements-train.txt` | Retraining the model (adds pandas and ucimlrepo) |
+
+**Tests:**
+```bash
+pip install -r app/requirements-dev.txt
+cd app && python -m pytest
+```
+
+**Retrain:** `pip install -r app/requirements-train.txt`, then `python app/train_url_model.py`.
+The first run downloads the dataset with `ucimlrepo` (UCI id 967) into `app/data/` (not committed).
 
 ## Project structure
 ```
 app/            FastAPI API, features, rules, training, tests, saved model and lists
+                (app/README.md is the Hugging Face Space card)
 docs/           Website (HTML, CSS, JavaScript)
-DEPLOY.md       Deployment notes
+deploy_api.sh   Uploads the API to Hugging Face Spaces
+DEPLOY.md       How to deploy (Hugging Face Spaces + Vercel, free tiers)
 ```
 
 ## Credits

@@ -52,11 +52,19 @@ metrics = json.loads((MODEL_DIR / "metrics.json").read_text())
 # ---------- App + CORS ----------
 app = FastAPI(title="LureLens API", version=VERSION)
 
-# CORS lets the website (a different domain, e.g. GitHub Pages) call this API.
-# ALLOWED_ORIGINS can be set on the host, e.g. "https://your-name.github.io"
-# (several: separate with commas). Default "*" = any website may call it.
-origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")]
-app.add_middleware(CORSMiddleware, allow_origins=origins,
+# CORS: which websites may call this API from a browser.
+#  - the live site on Vercel
+#  - its Vercel preview builds (checklure-<something>.vercel.app)
+#  - your own computer on any port (Live Server, http.server, ...)
+#  - GitHub Codespaces, where the site runs on port 5500
+# More sites can be added on the host with ALLOWED_ORIGINS (comma separated),
+# e.g. in the Space settings, without changing the code.
+SITE_URL = "https://checklure.vercel.app"
+origins = [SITE_URL] + [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+ORIGIN_REGEX = (r"^(https://checklure-[a-z0-9-]+\.vercel\.app"
+                r"|http://(localhost|127\.0\.0\.1)(:\d+)?"
+                r"|https://[a-z0-9-]+-5500\.app\.github\.dev)$")
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_origin_regex=ORIGIN_REGEX,
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 

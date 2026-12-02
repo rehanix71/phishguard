@@ -1,0 +1,5 @@
+# Libraries for running the tests (not needed by the API server).
+# httpx2 is the HTTP client FastAPI's TestClient (Starlette) uses.
+-r requirements.txt
+pytest==9.2.0
+httpx2==2.17.0

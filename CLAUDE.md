@@ -4,7 +4,13 @@
 - Name: **LureLens** (renamed from PhishGuard). A phishing URL checker: the user pastes a URL
   and gets a verdict, a calibrated probability, the top model reasons and separate
   rule-based warnings.
-- Backend: `app/` (FastAPI). Website: `docs/` (static, GitHub Pages).
+- Backend: `app/` (FastAPI). Website: `docs/` (static).
+- Live site: https://checklure.vercel.app (Vercel project `checklure`, root directory `docs`,
+  auto-deploys on every push to `main`).
+- Live API: https://rehanix71-lurelens-api.hf.space (Hugging Face Space `rehanix71/lurelens-api`,
+  Docker SDK, port 7860). Update it with `./deploy_api.sh`. Steps in `DEPLOY.md`.
+- If either address changes, update `docs/script.js` (PUBLIC_API_URL), `docs/index.html` (share
+  tags), `app/main.py` (CORS), README, DEPLOY.md and this file.
 
 ## Working rules
 - After every step, update PROGRESS.md to match the repo and remove anything that no longer exists.
@@ -12,8 +18,7 @@
   website text, README) stays in English.
 - Push to GitHub after every step. Use only free tools and free tiers (Vercel, Hugging Face Spaces,
   GitHub Pages, Codespaces). Never suggest paid services.
-- Work on localhost first. Deploy (Vercel for the site, Hugging Face Spaces for the API) after the
-  redesign, before the browser extension.
+- Work on localhost first, then deploy (Vercel for the site, Hugging Face Spaces for the API).
 - Local preview: API with `uvicorn main:app --app-dir app --reload --port 8000`, site with
   VS Code Live Server.
 - Talk to me in simple English.

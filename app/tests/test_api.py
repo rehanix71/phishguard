@@ -29,10 +29,29 @@ def test_bad_input_rejected():
     assert client.post("/predict", json={"url": "x" * 3000}).status_code == 422  # too long
 
 
-def test_cors_header():
-    r = client.post("/predict", json={"url": "github.com"},
-                    headers={"Origin": "https://example.github.io"})
-    assert r.headers.get("access-control-allow-origin") in ("*", "https://example.github.io")
+@pytest.mark.parametrize("origin", [
+    "https://checklure.vercel.app",                    # live site
+    "https://checklure-git-main-rehanix71.vercel.app",  # Vercel preview build
+    "http://127.0.0.1:5500",                           # Live Server
+    "http://localhost:8080",
+])
+def test_cors_allows_site_and_localhost(origin):
+    r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
+    assert r.headers.get("access-control-allow-origin") == origin
+    # the browser's preflight check for a JSON POST
+    pre = client.options("/predict", headers={"Origin": origin, "Access-Control-Request-Method": "POST",
+                                              "Access-Control-Request-Headers": "content-type"})
+    assert pre.status_code == 200
+
+
+@pytest.mark.parametrize("origin", [
+    "https://example.com",
+    "https://checklure.vercel.app.evil.com",
+    "http://localhost.evil.com",
+])
+def test_cors_blocks_other_sites(origin):
+    r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
+    assert "access-control-allow-origin" not in r.headers
 
 
 def test_response_shape():

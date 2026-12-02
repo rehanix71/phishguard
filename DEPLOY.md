@@ -1,183 +1,81 @@
-# PhishGuard — Deployment Guide
+# Deploying LureLens (free tiers only)
 
-Two parts:
-
-- **Backend (the model API)** → Hugging Face Spaces (free, runs Docker).
-- **Frontend (the website)** → GitHub Pages (free, static hosting).
-
-The website calls the API, so deploy the **backend first**, then put its URL
-into the frontend.
+| Part | Host | Address |
+|---|---|---|
+| API (`app/`) | Hugging Face Spaces, Docker SDK, free CPU | https://rehanix71-lurelens-api.hf.space |
+| Website (`docs/`) | Vercel, Hobby (free) plan | https://checklure.vercel.app |
 
 ```
-Browser ──► GitHub Pages (docs/)  ──fetch──►  Hugging Face Space (app/)  ──►  Random Forest model
+Browser ──► Vercel (docs/) ──fetch /predict──► Hugging Face Space (app/Dockerfile, port 7860)
 ```
 
-> Note (v3, LureLens): the model is now `app/model/lurelens_model.joblib`, about **0.4 MB**,
-> so **Git LFS is no longer needed** (skip step A3). The API also needs `rules.py` and the two
-> list files in `app/model/`. This guide will be rewritten in the deploy step.
+Deploy the API first, then the website.
 
----
+## Part A: API on Hugging Face Spaces
 
-## Part A — Backend on Hugging Face Spaces
+### A1. Create the Space (browser, once)
+1. Sign in at https://huggingface.co (account `rehanix71`).
+2. Open https://huggingface.co/new-space and fill in:
+   - **Owner:** rehanix71. **Space name:** `lurelens-api`
+   - **Short description:** Phishing URL checker API
+   - **License:** leave empty
+   - **Select the Space SDK:** **Docker**, template **Blank**
+   - **Space hardware:** **CPU basic (free)**
+   - **Public**
+3. Click **Create Space**. Ignore the instructions page it shows; the upload below replaces it.
 
-### A1. Create the Space
-1. Sign in at <https://huggingface.co> and open <https://huggingface.co/new-space>.
-2. Owner: your account. Space name: `phishguard` (any name is fine).
-3. **Space SDK: Docker** → template **Blank**.
-4. Visibility: **Public**. Click **Create Space**.
+### A2. Make an access token (browser, once)
+1. Open https://huggingface.co/settings/tokens and click **Create new token**.
+2. Token type **Write**, name `lurelens-deploy`, click **Create token**, and copy it.
+   Keep it secret: never put it in the repo.
 
-### A2. Add a Space header to a README
-Hugging Face reads settings from the top of `README.md`. Create a file named
-`README.md` with this header (the `app_port` must be 7860, same as our Dockerfile):
-
-```markdown
----
-title: PhishGuard API
-emoji: 🛡️
-colorFrom: blue
-colorTo: red
-sdk: docker
-app_port: 7860
-pinned: false
----
-
-# PhishGuard API
-Research demo: phishing URL detection (hostname-only Random Forest) trained on
-the PhiUSIIL dataset. POST /predict with {"url": "..."}.
-```
-
-### A3. Enable Git LFS for the model (because of the 61 MB file)
-On your computer:
-
-```bash
-# one-time install (Ubuntu/Debian)
-sudo apt-get install git-lfs
-git lfs install
-```
-
-### A4. Push the app/ folder to the Space
-The Space is a git repo. We push **only the backend files**, with the model
-tracked by LFS.
-
-```bash
-# 1. Clone the empty Space (use your own name)
-git clone https://huggingface.co/spaces/<your-hf-username>/phishguard
-cd phishguard
-
-# 2. Copy the backend files from the project into the Space folder
-cp /media/r7/R/project/Phishing/app/Dockerfile .
-cp /media/r7/R/project/Phishing/app/requirements.txt .
-cp /media/r7/R/project/Phishing/app/features.py .
-cp /media/r7/R/project/Phishing/app/main.py .
-cp /media/r7/R/project/Phishing/app/rules.py .
-mkdir -p model
-cp /media/r7/R/project/Phishing/app/model/* model/
-# add the README.md header from step A2 into this folder too
-
-# 3. Track the big model file with LFS
-git lfs track "*.joblib"
-git add .gitattributes
-
-# 4. Commit and push
-git add .
-git commit -m "PhishGuard API: Docker + hostname-only model"
-git push
-```
-
-When asked for a password, use a **Hugging Face access token** (write):
-Settings → Access Tokens → New token → role **write**.
-
-### A5. Wait for the build
-On the Space page, open the **Logs** tab. Docker builds (2–4 min). When it says
-the server is running, your API base URL is:
-
-```
-https://<your-hf-username>-phishguard.hf.space
-```
-
-Test it (replace the URL):
-
-```bash
-curl https://<your-hf-username>-phishguard.hf.space/health
-curl -X POST https://<your-hf-username>-phishguard.hf.space/predict \
-     -H "Content-Type: application/json" -d '{"url":"https://github.com"}'
-```
-
-### A6. (Optional) Lock CORS to your website only
-By default any site may call the API. To allow only your GitHub Pages site:
-Space → **Settings** → **Variables and secrets** → add a variable:
-
-```
-ALLOWED_ORIGINS = https://rehanix71.github.io
-```
-
-The Space restarts and now rejects calls from other sites.
-
-> Free Spaces **sleep** after ~48h of no use and take a few seconds to wake on
-> the first request. That is normal for a demo.
-
----
-
-## Part B — Frontend on GitHub Pages
-
-### B1. Point the website at your API
-Edit `docs/script.js`, near the top, and set `API_URL` to your Space URL:
-
-```js
-const CONFIG = {
-  API_URL: "https://<your-hf-username>-phishguard.hf.space",
-};
-```
-
-### B2. Push the project to GitHub
+### A3. Upload the API (terminal)
 ```bash
 cd /media/r7/R/project/Phishing
-git init                      # if not already a git repo
-git add .
-git commit -m "PhishGuard site + model"
-git branch -M main
-git remote add origin https://github.com/rehanix71/phishguard.git
-git push -u origin main
+source .venv/bin/activate
+pip install huggingface_hub     # once
+hf auth login                   # once: paste the token from A2
+./deploy_api.sh                 # every time the API changes
 ```
+`deploy_api.sh` uploads only what the Space needs: `Dockerfile`, `README.md` (the Space settings
+card), `requirements.txt`, `main.py`, `features.py`, `rules.py` and `model/`. Hugging Face then
+builds the Docker image (about 3 to 5 minutes). Watch it on the Space page under **Logs**.
 
-`PROGRESS.md`, `app/.venv/` and `Dataset/*.csv` are in `.gitignore`, so they are
-**not** pushed. The 61 MB model in `app/model/` is pushed to GitHub as a normal
-file (GitHub shows a warning but accepts it); the website itself does not need it.
+### A4. Check it
+- https://rehanix71-lurelens-api.hf.space/health shows `{"status":"ok"}`
+- https://rehanix71-lurelens-api.hf.space/docs opens the test page
 
-### B3. Turn on GitHub Pages
-1. GitHub repo → **Settings** → **Pages**.
-2. **Source:** Deploy from a branch.
-3. **Branch:** `main`, **Folder:** `/docs`. Save.
-4. After a minute your site is at:
+Free Spaces go to sleep when nobody uses them for a while. The first check after that can take up
+to a minute; the website says so while it waits.
 
-```
-https://rehanix71.github.io/phishguard/
-```
+## Part B: Website on Vercel
 
-### B4. Test end to end
-1. Open the site, go to the **Demo** section.
-2. Type a URL and press **Check** (or click an example chip).
-3. You should see the label, the confidence bar and the top reasons.
+### B1. Import the GitHub repo (browser, once)
+1. Open https://vercel.com/signup, choose **Hobby**, and **Continue with GitHub** (account
+   `rehanix71`).
+2. On the dashboard click **Add New… → Project**.
+3. Under **Import Git Repository**, click **Install** / **Adjust GitHub App Permissions** if the
+   repo is not listed, choose **Only select repositories → phishguard**, and save.
+4. Click **Import** next to `rehanix71/phishguard`.
+5. On **Configure Project**:
+   - **Project Name:** `checklure` (this gives `checklure.vercel.app`)
+   - **Framework Preset:** **Other**
+   - **Root Directory:** click **Edit**, choose `docs`, **Continue**
+   - **Build and Output Settings:** leave everything off/empty (plain HTML, no build step)
+6. Click **Deploy**. After about a minute you get the address.
 
-If the demo shows a red "Could not reach the API" message:
-- Check `API_URL` in `docs/script.js` (no trailing slash).
-- Open `https://<your-hf-username>-phishguard.hf.space/health` in the browser —
-  if it loads, the API is up. If it is sleeping, wait a few seconds and retry.
-- If you set `ALLOWED_ORIGINS`, make sure it exactly matches your Pages URL
-  origin (scheme + host, no path).
+If Vercel gives a different address (for example because the name was taken in the meantime), tell
+me the address: it has to be changed in `docs/index.html` (share tags), `app/main.py` (CORS) and
+the docs.
 
----
+### B2. Auto-deploy
+Nothing more to do. Every push to `main` on GitHub deploys the site again. Pushes to other
+branches get a preview address (`checklure-....vercel.app`), which the API also accepts.
 
-## Quick checklist
-- [ ] Space created with **sdk: docker**, `app_port: 7860`
-- [ ] `*.joblib` tracked by **Git LFS**, backend files pushed
-- [ ] `/health` and `/predict` work on the Space URL
-- [ ] `CONFIG.API_URL` in `docs/script.js` = Space URL
-- [ ] GitHub Pages serving `/docs` on `main`
-- [ ] Demo works on the live site
-- [ ] (optional) `ALLOWED_ORIGINS` set to the Pages URL
-
-## Updating later
-- **New model / code:** re-copy the files into the Space repo and `git push`
-  (re-run `git lfs track "*.joblib"` only if `.gitattributes` is missing).
-- **Website change:** push to `main`; Pages redeploys automatically.
+## How the pieces find each other
+- `docs/script.js`: on localhost the page calls `http://localhost:8000`; everywhere else it calls
+  `https://rehanix71-lurelens-api.hf.space`.
+- `app/main.py` (CORS) accepts calls from `https://checklure.vercel.app`, its preview builds,
+  localhost on any port and GitHub Codespaces. More sites can be added without code changes:
+  Space **Settings → Variables and secrets → New variable** `ALLOWED_ORIGINS`
+  (comma-separated addresses).
