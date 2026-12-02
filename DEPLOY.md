@@ -2,51 +2,51 @@
 
 | Part | Host | Address |
 |---|---|---|
-| API (`app/`) | Hugging Face Spaces, Docker SDK, free CPU | https://rehanix71-lurelens-api.hf.space |
+| API (`app/`) | Render, free web service (Python, no Docker) | https://lurelens-api.onrender.com |
 | Website (`docs/`) | Vercel, Hobby (free) plan | https://checklure.vercel.app |
 
 ```
-Browser ──► Vercel (docs/) ──fetch /predict──► Hugging Face Space (app/Dockerfile, port 7860)
+Browser ──► Vercel (docs/) ──fetch /predict──► Render (app/, uvicorn on $PORT)
 ```
 
-Deploy the API first, then the website.
+Both deploy straight from the GitHub repo `rehanix71/phishguard` and update themselves on every
+push to `main`. Deploy the API first, then the website.
 
-## Part A: API on Hugging Face Spaces
+## Part A: API on Render
 
-### A1. Create the Space (browser, once)
-1. Sign in at https://huggingface.co (account `rehanix71`).
-2. Open https://huggingface.co/new-space and fill in:
-   - **Owner:** rehanix71. **Space name:** `lurelens-api`
-   - **Short description:** Phishing URL checker API
-   - **License:** leave empty
-   - **Select the Space SDK:** **Docker**, template **Blank**
-   - **Space hardware:** **CPU basic (free)**
-   - **Public**
-3. Click **Create Space**. Ignore the instructions page it shows; the upload below replaces it.
+The settings live in `render.yaml` (repo root): free plan, root directory `app`, build
+`pip install -r requirements.txt`, start `uvicorn main:app --host 0.0.0.0 --port $PORT`, health
+check `/health`, Python 3.12.3 (the version the model was trained with).
 
-### A2. Make an access token (browser, once)
-1. Open https://huggingface.co/settings/tokens and click **Create new token**.
-2. Token type **Write**, name `lurelens-deploy`, click **Create token**, and copy it.
-   Keep it secret: never put it in the repo.
+### A1. Create the service (browser, once)
+1. Open https://dashboard.render.com and sign up / sign in with **GitHub** (account `rehanix71`).
+2. Click **New +** (top right) → **Blueprint**.
+3. Under **Connect a repository**, click **GitHub** / **Configure account** if the repo is not
+   listed, choose **Only select repositories → phishguard**, and save.
+4. Click **Connect** next to `rehanix71/phishguard`.
+5. Fill in:
+   - **Blueprint Name:** `lurelens`
+   - **Branch:** `main`
+   - **Blueprint Path:** leave `render.yaml`
+6. Render lists one service: **lurelens-api**, web service, **Free**. Check that it says Free,
+   then click **Deploy Blueprint** (or **Apply**).
+7. Open the **lurelens-api** service. The first build takes about 3 to 5 minutes; watch it under
+   **Logs** until you see `Your service is live`.
 
-### A3. Upload the API (terminal)
-```bash
-cd /media/r7/R/project/Phishing
-source .venv/bin/activate
-pip install huggingface_hub     # once
-hf auth login                   # once: paste the token from A2
-./deploy_api.sh                 # every time the API changes
-```
-`deploy_api.sh` uploads only what the Space needs: `Dockerfile`, `README.md` (the Space settings
-card), `requirements.txt`, `main.py`, `features.py`, `rules.py` and `model/`. Hugging Face then
-builds the Docker image (about 3 to 5 minutes). Watch it on the Space page under **Logs**.
+### A2. Check it
+- https://lurelens-api.onrender.com/health shows `{"status":"ok"}`
+- https://lurelens-api.onrender.com/docs opens the test page
 
-### A4. Check it
-- https://rehanix71-lurelens-api.hf.space/health shows `{"status":"ok"}`
-- https://rehanix71-lurelens-api.hf.space/docs opens the test page
+If Render shows a different address at the top of the service page (for example
+`lurelens-api-xxxx.onrender.com` because the name was taken), tell me: it has to be changed in
+`docs/script.js` and the docs.
 
-Free Spaces go to sleep when nobody uses them for a while. The first check after that can take up
-to a minute; the website says so while it waits.
+### A3. Good to know (free plan)
+- The service **sleeps after 15 minutes** without traffic. The next check wakes it, which takes
+  **about a minute**; the website shows "Waking up the checker..." while it waits.
+- 750 free instance hours per month (sleeping time does not count). One service fits easily.
+- Every push to `main` that changes something in `app/` deploys the API again. Changes only in
+  `docs/` do not rebuild the API.
 
 ## Part B: Website on Vercel
 
@@ -74,8 +74,8 @@ branches get a preview address (`checklure-....vercel.app`), which the API also 
 
 ## How the pieces find each other
 - `docs/script.js`: on localhost the page calls `http://localhost:8000`; everywhere else it calls
-  `https://rehanix71-lurelens-api.hf.space`.
+  `https://lurelens-api.onrender.com`.
 - `app/main.py` (CORS) accepts calls from `https://checklure.vercel.app`, its preview builds,
   localhost on any port and GitHub Codespaces. More sites can be added without code changes:
-  Space **Settings → Variables and secrets → New variable** `ALLOWED_ORIGINS`
-  (comma-separated addresses).
+  on Render open **lurelens-api → Environment → Add Environment Variable**, key `ALLOWED_ORIGINS`
+  (comma-separated addresses), then **Save, rebuild, and deploy**.

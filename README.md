@@ -5,8 +5,8 @@ likely phishing, how sure it is, and why.
 
 **Author:** Muhammad Rehan
 
-**Live:** https://checklure.vercel.app · **API:** https://rehanix71-lurelens-api.hf.space
-([interactive docs](https://rehanix71-lurelens-api.hf.space/docs))
+**Live:** https://checklure.vercel.app · **API:** https://lurelens-api.onrender.com
+([interactive docs](https://lurelens-api.onrender.com/docs))
 
 ## How it works
 1. **Model (hostname only).** A gradient boosting model reads 17 features of the hostname (length,
@@ -68,12 +68,12 @@ pip install -r app/requirements.txt
 uvicorn main:app --app-dir app --reload --port 8000
 ```
 Open `docs/index.html` with VS Code Live Server. On localhost the page calls the API on port 8000;
-the live site calls the Hugging Face API.
+the live site calls the API on Render.
 
 ## Deploy
-The API runs on Hugging Face Spaces (Docker, free CPU) and the site on Vercel (Hobby, free), which
-redeploys on every push to `main`. Free Spaces sleep when idle, so the first check after a quiet
-period can take up to a minute. Step-by-step: [DEPLOY.md](DEPLOY.md).
+The API runs on Render's free plan (Python web service, settings in `render.yaml`) and the site on
+Vercel (Hobby, free). Both redeploy on every push to `main`. The free API sleeps after 15 idle
+minutes, so the first check after a quiet period takes about a minute. Step-by-step: [DEPLOY.md](DEPLOY.md).
 
 ## Requirements files
 | File | For |
@@ -94,10 +94,9 @@ The first run downloads the dataset with `ucimlrepo` (UCI id 967) into `app/data
 ## Project structure
 ```
 app/            FastAPI API, features, rules, training, tests, saved model and lists
-                (app/README.md is the Hugging Face Space card)
 docs/           Website (HTML, CSS, JavaScript)
-deploy_api.sh   Uploads the API to Hugging Face Spaces
-DEPLOY.md       How to deploy (Hugging Face Spaces + Vercel, free tiers)
+render.yaml     Render settings for the API (free plan)
+DEPLOY.md       How to deploy (Render + Vercel, free tiers)
 ```
 
 ## Credits

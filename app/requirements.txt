@@ -1,4 +1,4 @@
-# Libraries needed to RUN the API (used by the Dockerfile).
+# Libraries needed to RUN the API (installed by Render, see render.yaml).
 # scikit-learn / numpy / joblib must match the versions used for training,
 # otherwise the saved model may not load.
 fastapi==0.165.0

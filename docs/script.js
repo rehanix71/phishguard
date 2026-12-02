@@ -7,8 +7,8 @@
 /* ---------- 1) API address ----------
    - On your own computer (localhost, any port, e.g. Live Server) -> the local API on port 8000
    - In GitHub Codespaces (…-5500.app.github.dev) -> the same codespace on port 8000
-   - Anywhere else (the live site on Vercel) -> the API on Hugging Face Spaces */
-const PUBLIC_API_URL = "https://rehanix71-lurelens-api.hf.space";
+   - Anywhere else (the live site on Vercel) -> the API on Render */
+const PUBLIC_API_URL = "https://lurelens-api.onrender.com";
 
 function apiBase() {
   const { hostname, protocol } = window.location;
@@ -85,8 +85,8 @@ function setStatus(text, kind) {
 
 const OFFLINE_MESSAGE = "The checker is offline, try again soon.";
 const BAD_URL_MESSAGE = "That does not look like a link. Check it and try again.";
-// The free Space sleeps when nobody uses it; the first check after that can be slow.
-const TIMEOUT_MS = 60000;
+// The free Render service sleeps after 15 idle minutes and needs about a minute to wake up.
+const TIMEOUT_MS = 90000;
 const SLOW_MS = 6000; // after this, explain the wait
 
 async function checkUrl(url) {

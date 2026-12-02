@@ -15,9 +15,10 @@ How the verdict is made (in this order):
      verdict is "safe" from the list. Otherwise the verdict is the model band.
 The warnings never change the model's probability; they are shown next to it.
 
-Run locally (from the app/ folder):
-    .venv/bin/uvicorn main:app --reload --port 7860
-Then open http://127.0.0.1:7860/docs for an interactive test page.
+Run locally (from the repo root):
+    uvicorn main:app --app-dir app --reload --port 8000
+Then open http://127.0.0.1:8000/docs for an interactive test page.
+Live (Render, free plan): https://lurelens-api.onrender.com
 """
 
 import json

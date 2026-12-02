@@ -1,19 +1,7 @@
----
-title: LureLens API
-colorFrom: gray
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
-short_description: Phishing URL checker API (FastAPI + scikit-learn)
----
-
 # LureLens API
 
-The API behind [LureLens](https://checklure.vercel.app), a phishing URL checker.
-Source code, model details and limits: https://github.com/rehanix71/phishguard
-
-The block at the top of this file is the Hugging Face Spaces settings (Docker SDK, port 7860).
+The API behind [LureLens](https://checklure.vercel.app), a phishing URL checker. It runs on
+Render's free plan (see `render.yaml` in the repo root and `DEPLOY.md`).
 
 ## Endpoints
 - `GET /`: short info and the model's test metrics
@@ -23,8 +11,9 @@ The block at the top of this file is the Hugging Face Spaces settings (Docker SD
 - `GET /docs`: interactive test page
 
 ```bash
-curl -X POST https://rehanix71-lurelens-api.hf.space/predict \
+curl -X POST https://lurelens-api.onrender.com/predict \
   -H "Content-Type: application/json" -d '{"url": "https://github.com"}'
 ```
 
-A second opinion, not a security product. Test-set numbers are not real-world accuracy.
+The free service sleeps after 15 minutes without traffic; the first request after that takes
+about a minute. A second opinion, not a security product.

@@ -1,7 +1,0 @@
-# Files Docker should NOT copy into the image
-.venv/
-__pycache__/
-*.pyc
-tests/
-.pytest_cache/
-data/

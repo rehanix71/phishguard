@@ -1,0 +1,17 @@
+# render.yaml: Render Blueprint for the LureLens API (free plan, no Docker).
+# Render reads this file when you create the service with "New > Blueprint".
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: lurelens-api              # -> https://lurelens-api.onrender.com
+    runtime: python
+    plan: free
+    rootDir: app                    # only changes in app/ trigger a new deploy
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit       # redeploy on every push to the branch
+    envVars:
+      # Same Python as training, so the saved model loads with the same library versions
+      - key: PYTHON_VERSION
+        value: 3.12.3
