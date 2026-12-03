@@ -1,0 +1,565 @@
+/* =========================================================
+   flow.js: the animated "How it works" flow (no libraries)
+   A "packet" with the URL travels from box to box. Each box lights up when
+   the packet arrives, and the panel explains that step with the real data
+   from the API answer (or a saved answer when the API is asleep/offline).
+
+   Used by docs/index.html (live API) and docs/flow.html (offline, saved
+   answers only). flow.html is built by tools/build_flow.py; after changing
+   this file run:  app/.venv/bin/python tools/build_flow.py
+
+   Usage: LureLensFlow.mount(element, { apiBase: "https://..." | null })
+   ========================================================= */
+(function () {
+  "use strict";
+
+  /* ---------- Icons (Lucide 0.468.0, ISC licence), built with DOM calls ---------- */
+  const ICONS = {"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"cloud":[["path",{"d":"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"}]],"cpu":[["rect",{"width":"16","height":"16","x":"4","y":"4","rx":"2"}],["rect",{"width":"6","height":"6","x":"9","y":"9","rx":"1"}],["path",{"d":"M15 2v2"}],["path",{"d":"M15 20v2"}],["path",{"d":"M2 15h2"}],["path",{"d":"M2 9h2"}],["path",{"d":"M20 15h2"}],["path",{"d":"M20 9h2"}],["path",{"d":"M9 2v2"}],["path",{"d":"M9 20v2"}]],"file-code":[["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}],["path",{"d":"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{"d":"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"}]],"info":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],"list-checks":[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2 4-4"}],["path",{"d":"M13 6h8"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 18h8"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"monitor":[["rect",{"width":"20","height":"14","x":"2","y":"3","rx":"2"}],["line",{"x1":"8","x2":"16","y1":"21","y2":"21"}],["line",{"x1":"12","x2":"12","y1":"17","y2":"21"}]],"moon":[["path",{"d":"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"}]],"octagon-alert":[["path",{"d":"M12 16h.01"}],["path",{"d":"M12 8v4"}],["path",{"d":"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"}]],"pause":[["rect",{"x":"14","y":"4","width":"4","height":"16","rx":"1"}],["rect",{"x":"6","y":"4","width":"4","height":"16","rx":"1"}]],"play":[["polygon",{"points":"6 3 20 12 6 21 6 3"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"scan-line":[["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{"d":"M7 12h10"}]],"server":[["rect",{"width":"20","height":"8","x":"2","y":"2","rx":"2","ry":"2"}],["rect",{"width":"20","height":"8","x":"2","y":"14","rx":"2","ry":"2"}],["line",{"x1":"6","x2":"6.01","y1":"6","y2":"6"}],["line",{"x1":"6","x2":"6.01","y1":"18","y2":"18"}]],"shield-alert":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"M12 8v4"}],["path",{"d":"M12 16h.01"}]],"shield-check":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m9 12 2 2 4-4"}]],"shield-x":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m14.5 9.5-5 5"}],["path",{"d":"m9.5 9.5 5 5"}]],"skip-forward":[["polygon",{"points":"5 4 15 12 5 20 5 4"}],["line",{"x1":"19","x2":"19","y1":"5","y2":"19"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"triangle-alert":[["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]]};
+  function icon(name, extraClass) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("class", "icon" + (extraClass ? " " + extraClass : ""));
+    for (const [tag, attrs] of ICONS[name] || []) {
+      const shape = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) shape.setAttribute(k, v);
+      svg.append(shape);
+    }
+    return svg;
+  }
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+
+  /* ---------- What the flow shows ---------- */
+  const EXAMPLES = [
+    { url: "https://paypal-login-verify.xyz/account", label: "paypal-login-verify.xyz", hint: "phishing" },
+    { url: "https://www.facebook.com/", label: "facebook.com", hint: "safe, list" },
+    { url: "https://secure-account-update.com", label: "secure-account-update.com", hint: "suspicious" },
+  ];
+
+  const NODES = [
+    { icon: "monitor", name: "Browser or extension", cap: "you enter a URL" },
+    { icon: "file-code", name: "script.js", cap: "sends the request", mono: true },
+    { icon: "cloud", name: "API on Render", cap: "receives it" },
+    { icon: "server", name: "main.py", cap: "reads the request", mono: true },
+    { icon: "list-checks", name: "rules.py", cap: "well-known list and warnings", mono: true },
+    { icon: "scan-line", name: "features.py", cap: "17 numbers", mono: true },
+    { icon: "cpu", name: "Model", cap: "phishing probability" },
+    { icon: "shield-check", name: "Result on the page", cap: "verdict and reasons" },
+  ];
+  // Boxes 1-2 and 8 run in your browser, 3-7 on Render
+  const ZONES = [
+    { label: "Your browser", nodes: [0, 1] },
+    { label: "On Render (the API)", nodes: [2, 3, 4, 5, 6], api: true },
+    { label: "Back in your browser", nodes: [7] },
+  ];
+
+  const VERDICTS = {
+    safe: { label: "Looks safe", icon: "shield-check" },
+    suspicious: { label: "Suspicious", icon: "shield-alert" },
+    likely_phishing: { label: "Likely phishing", icon: "shield-x" },
+  };
+  const SEVERITY_ICON = { high: "octagon-alert", medium: "triangle-alert", low: "info" };
+
+  // Features shown at the features.py step (the other 11 are counted)
+  const SHOWN_FEATURES = ["HostLength", "NoOfDigitsInHost", "NoOfHyphensInHost", "NoOfSubDomain",
+                          "SuffixLegitimateProb", "DomainEntropy"];
+
+  const TRAVEL_MS = 1200;     // packet moving between two boxes (slow enough to follow)
+  const DWELL_MS = 3000;      // each step stays about 3 seconds while playing
+  const EXAMPLE_WAIT_MS = 12000; // examples fall back to the saved answer after this
+  const CUSTOM_WAIT_MS = 90000;  // any URL: the free API can take a minute to wake up
+
+  const pct = (p) => Math.round(p * 100) + "%";
+  const num = (v) => (Number.isInteger(v) ? String(v) : (Math.round(v * 100) / 100).toString());
+  const points = (e) => (e > 0 ? "+" : e < 0 ? "−" : "") + Math.abs(Math.round(e * 100)) + " pts";
+  const hostOf = (url) => { try { return new URL(/^[a-z]+:\/\//i.test(url) ? url : "http://" + url).hostname; } catch (e) { return url; } };
+
+  /* ---------- The text and real data for each step ----------
+     Each step has 3 short parts in simple English:
+       does:  what the step does
+       like:  a real-life example
+       found: what it found for this URL (real data from the API answer)
+     and rows: the raw data, shown under them. */
+  function stepContent(i, d, meta) {
+    const m = d.model;
+    const wk = d.well_known;
+    const reg = d.registered_domain || d.host;
+    const rows = [];
+    let title, does, like, found;
+    switch (i) {
+      case 0:
+        title = "You pick a link";
+        does = "You choose a link you are not sure about and ask LureLens to check it.";
+        like = "Like showing a letter to a friend and asking: does this look real to you?";
+        found = "You asked about " + d.url + ".";
+        rows.push(["URL", d.url, "mono"]);
+        break;
+      case 1:
+        title = "script.js sends the link";
+        does = "It puts your link in a small message and sends it to the LureLens server.";
+        like = "Like putting a letter in an envelope and posting it.";
+        found = "It sent your link to " + (meta.api || "lurelens-api.onrender.com") + ".";
+        rows.push(["Request", "POST /predict", "mono"]);
+        rows.push(["Message", JSON.stringify({ url: d.url }), "mono"]);
+        break;
+      case 2:
+        title = "The server gets the message";
+        does = "A computer on the internet (Render) receives the message and starts the check.";
+        like = "Like a post office that takes your letter and passes it to the right desk.";
+        found = meta.live
+          ? "The server answered in " + meta.ms + " milliseconds."
+          : "This is a saved answer from the server, because it is asleep or you are offline.";
+        rows.push(["Server", "FastAPI on Render (free plan)"]);
+        rows.push(["Note", "After 15 quiet minutes the free server sleeps and takes about a minute to wake up."]);
+        break;
+      case 3:
+        title = "main.py finds the website name";
+        does = "It takes the website name out of the link, because that is the part the checks look at.";
+        like = "Like reading only the sender's address on an envelope.";
+        found = "The website name is " + d.host + "."
+          + (d.registered_domain && d.registered_domain !== d.host ? " Its main domain is " + d.registered_domain + "." : "");
+        rows.push(["Hostname", d.host, "mono"]);
+        rows.push(["Registered domain", d.registered_domain || "none (no known ending)", d.registered_domain ? "mono" : ""]);
+        break;
+      case 4: {
+        title = "rules.py checks the list and warning signs";
+        does = "It looks for the site on a list of the 10,000 most visited websites, and looks for warning signs.";
+        like = "Like a guard at the door with a list of known friends, who also watches for fake ID cards.";
+        const n = d.warnings.length;
+        const signs = n === 0 ? "no warning signs" : n === 1 ? "1 warning sign" : n + " warning signs";
+        if (wk.listed && wk.covered && wk.used_for_verdict) {
+          found = wk.domain + " is rank " + wk.rank + " on the list, so it is trusted. It found " + signs + ".";
+        } else if (wk.listed && wk.covered) {
+          found = wk.domain + " is rank " + wk.rank + " on the list, but it found " + signs + ", so the list is not trusted this time.";
+        } else if (wk.listed) {
+          found = wk.domain + " is on the list, but anyone can make a site there, so it does not count. It found " + signs + ".";
+        } else {
+          found = reg + " is not on the list. It found " + signs + ".";
+        }
+        rows.push(["Warnings", warningList(d.warnings)]);
+        break;
+      }
+      case 5: {
+        title = "features.py measures the name";
+        does = "It measures the website name and turns it into 17 numbers, like its length and how many digits it has.";
+        like = "Like a nurse writing down your height, weight and temperature before the doctor decides anything.";
+        const byName = Object.fromEntries((m.contributions || []).map((c) => [c.feature, c]));
+        const hasValues = SHOWN_FEATURES.every((f) => byName[f] && typeof byName[f].value === "number");
+        if (hasValues) {
+          const len = byName.HostLength, digits = byName.NoOfDigitsInHost.value, hyphens = byName.NoOfHyphensInHost.value;
+          found = d.host + " is " + num(len.value) + " characters long (a typical site has about " + num(len.typical) + "), with "
+            + num(digits) + (digits === 1 ? " digit" : " digits") + " and " + num(hyphens) + (hyphens === 1 ? " hyphen." : " hyphens.");
+          SHOWN_FEATURES.forEach((f) => {
+            const c = byName[f];
+            let value = num(c.value) + "  (typical " + num(c.typical) + ")";
+            if (f === "SuffixLegitimateProb") {
+              const r = d.registered_domain || "";
+              const ending = r.includes(".") ? r.slice(r.indexOf(".")) : "this ending";
+              value = ending + ": " + pct(c.value) + " of training hosts were legitimate";
+            }
+            rows.push([c.label, value, "mono"]);
+          });
+          rows.push(["", "…and 11 more"]);
+        } else {
+          // an older API answer without values: show the biggest effects instead
+          found = "It measured 17 numbers for " + d.host + ".";
+          (m.contributions || []).slice(0, 5).forEach((c) => rows.push([c.label, points(c.effect), "mono"]));
+        }
+        break;
+      }
+      case 6: {
+        title = "The model gives a score";
+        does = "It looks at the 17 numbers and gives one score: how likely the site is phishing.";
+        like = "Like a bank cashier who has seen thousands of fake notes and spots one from small details.";
+        found = "It says " + pct(m.phishing_probability) + " chance of phishing, which counts as " + VERDICTS[m.band].label.toLowerCase() + ".";
+        rows.push(["Phishing probability", pct(m.phishing_probability), "big"]);
+        rows.push(["Bands", "below 30% safe · 30 to 70% suspicious · 70% and above likely phishing"]);
+        const top = (m.contributions || [])[0];
+        if (top) rows.push(["Biggest push", top.label + " " + points(top.effect), "mono"]);
+        break;
+      }
+      default: {
+        title = "The answer comes back";
+        does = "The page shows the verdict, the reasons and any warnings.";
+        like = "Like getting your letter back with a note on it: safe, be careful, or do not trust.";
+        const v = VERDICTS[d.verdict];
+        if (d.verdict_source === "well_known_list") {
+          found = v.label + ": " + wk.domain + " is a well-known site, so the list decided. The model alone said " + pct(m.phishing_probability) + ".";
+        } else {
+          found = v.label + ": the model decided, with a " + pct(m.phishing_probability) + " chance of phishing.";
+        }
+        const verdict = el("span", "lf-verdict " + d.verdict);
+        verdict.append(icon(v.icon), v.label);
+        rows.push(["Verdict", verdict]);
+        const reasons = d.verdict_source === "well_known_list"
+          ? [wk.domain + " is one of the 10,000 most visited sites."]
+          : m.reasons.slice(0, 3).map((r) => r.text);
+        const ul = el("ul", "lf-reasons");
+        reasons.forEach((r) => ul.append(el("li", "", r)));
+        rows.push(["Top reasons", ul]);
+      }
+    }
+    return { title, does, like, found, rows };
+  }
+
+  function warningList(warnings) {
+    if (!warnings.length) return "None";
+    const ul = el("ul", "lf-warnings");
+    warnings.forEach((w) => {
+      const li = el("li", w.severity);
+      li.append(icon(SEVERITY_ICON[w.severity]), el("span", "", w.text));
+      ul.append(li);
+    });
+    return ul;
+  }
+
+  /* ---------- The component ---------- */
+  function mount(root, opts) {
+    if (!root) return;
+    const apiBase = (opts && opts.apiBase) || null;
+    const samples = window.LURELENS_FLOW_SAMPLES || {};
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const wide = window.matchMedia("(min-width: 768px)"); // same breakpoint as flow.css
+    const last = NODES.length - 1;
+    const st = { data: null, meta: null, step: 0, playing: false, traveling: false,
+                 target: null, raf: 0, timer: 0, request: 0, controller: null, userDriven: false };
+
+    /* --- build the DOM --- */
+    root.replaceChildren();
+    root.classList.add("lf");
+
+    const top = el("div", "lf-top");
+    const examples = el("div", "lf-examples");
+    examples.append(el("span", "lf-caption", "Example"));
+    const exButtons = EXAMPLES.map((ex) => {
+      const b = el("button", "lf-ex");
+      b.type = "button";
+      b.setAttribute("aria-pressed", "false");
+      b.append(el("span", "lf-ex-host", ex.label), el("span", "lf-ex-hint", ex.hint));
+      b.addEventListener("click", () => runUrl(ex.url, true));
+      examples.append(b);
+      return b;
+    });
+    top.append(examples);
+
+    let input = null;
+    if (apiBase) {
+      const form = el("form", "lf-custom");
+      form.autocomplete = "off";
+      const label = el("label", "lf-sr", "Any URL to follow through the flow");
+      label.htmlFor = "lfUrl";
+      input = el("input", "lf-input");
+      input.id = "lfUrl";
+      input.type = "text";
+      input.spellcheck = false;
+      input.placeholder = "or any URL: https://example.com/login";
+      const go = el("button", "lf-btn", "Run");
+      go.type = "submit";
+      form.append(label, input, go);
+      form.addEventListener("submit", (e) => { e.preventDefault(); if (input.value.trim()) runUrl(input.value.trim(), false); });
+      top.append(form);
+    }
+
+    const controls = el("div", "lf-controls");
+    const playBtn = el("button", "lf-btn lf-btn-primary");
+    playBtn.type = "button";
+    const nextBtn = el("button", "lf-btn");
+    nextBtn.type = "button";
+    nextBtn.append(icon("skip-forward"), "Next step");
+    const replayBtn = el("button", "lf-btn");
+    replayBtn.type = "button";
+    replayBtn.append(icon("rotate-ccw"), "Replay");
+    controls.append(playBtn, nextBtn, replayBtn);
+    top.append(controls);
+
+    const status = el("p", "lf-status");
+    status.setAttribute("role", "status");
+    top.append(status);
+    root.append(top);
+
+    // big label above the diagram: "Step 5 of 8: rules.py" (the panel is read out by screen readers)
+    const now = el("p", "lf-now");
+    now.setAttribute("aria-hidden", "true");
+    const nowCount = el("span", "lf-now-count");
+    const nowName = el("span", "lf-now-name");
+    now.append(nowCount, nowName);
+    root.append(now);
+
+    const stage = el("div", "lf-stage");
+    const diagram = el("div", "lf-diagram");
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("class", "lf-lines");
+    svg.setAttribute("aria-hidden", "true");
+    const segments = NODES.slice(1).map(() => {
+      const line = document.createElementNS(NS, "line");
+      svg.append(line);
+      return line;
+    });
+    diagram.append(svg);
+
+    const nodeEls = [];
+    ZONES.forEach((zone) => {
+      const z = el("div", "lf-zone" + (zone.api ? " lf-zone-api" : ""));
+      z.append(el("p", "lf-zone-label", zone.label));
+      const ol = el("ol", "lf-list");
+      zone.nodes.forEach((i) => {
+        const n = NODES[i];
+        const li = el("li", "lf-node");
+        const b = el("button", "lf-node-btn");
+        b.type = "button";
+        b.setAttribute("aria-label", "Step " + (i + 1) + ": " + n.name);
+        const ic = el("span", "lf-icon");
+        ic.append(icon(n.icon));
+        const t = el("span", "lf-node-text");
+        t.append(el("span", "lf-name" + (n.mono ? " mono" : ""), n.name), el("span", "lf-cap", n.cap));
+        const check = el("span", "lf-check");
+        check.append(icon("check"));
+        b.append(ic, t, check);
+        b.addEventListener("click", () => { st.userDriven = true; stopAll(); arrive(i); });
+        li.append(b);
+        ol.append(li);
+        nodeEls[i] = { li, btn: b, icon: ic, name: n.name };
+      });
+      z.append(ol);
+      diagram.append(z);
+    });
+
+    const packet = el("div", "lf-packet");
+    packet.setAttribute("aria-hidden", "true");
+    const packetIn = el("div", "lf-packet-in");
+    const packetTag = el("span", "lf-tag mono");
+    packetIn.append(el("span", "lf-dot"), packetTag);
+    packet.append(packetIn);
+    packet.hidden = true;
+    diagram.append(packet);
+
+    const side = el("div", "lf-side");
+    const panel = el("aside", "lf-panel");
+    panel.setAttribute("aria-live", "polite");
+    side.append(panel);
+    stage.append(diagram, side);
+    root.append(stage);
+
+    /* --- geometry: lines between the icon centres --- */
+    function center(i) {
+      const r = nodeEls[i].icon.getBoundingClientRect();
+      const d = diagram.getBoundingClientRect();
+      return { x: r.left - d.left + r.width / 2, y: r.top - d.top + r.height / 2 };
+    }
+    function layoutLines() {
+      const d = diagram.getBoundingClientRect();
+      svg.setAttribute("width", d.width);
+      svg.setAttribute("height", d.height);
+      segments.forEach((line, k) => {
+        const a = center(k), b = center(k + 1);
+        line.setAttribute("x1", a.x); line.setAttribute("y1", a.y);
+        line.setAttribute("x2", b.x); line.setAttribute("y2", b.y);
+        line.classList.toggle("is-done", k < st.step);
+      });
+    }
+    if (window.ResizeObserver) new ResizeObserver(layoutLines).observe(diagram);
+    window.addEventListener("resize", layoutLines);
+
+    /* --- the panel: beside the diagram on wide screens, under the active box on phones --- */
+    function placePanel() {
+      if (wide.matches) { if (panel.parentNode !== side) side.append(panel); }
+      else if (panel.parentNode !== nodeEls[st.step].li) nodeEls[st.step].li.append(panel);
+    }
+    wide.addEventListener("change", () => { placePanel(); layoutLines(); });
+
+    function renderPanel() {
+      const c = stepContent(st.step, st.data, st.meta);
+      panel.replaceChildren();
+      panel.append(el("h3", "", c.title));
+      [["What it does", c.does], ["Like in real life", c.like], ["What it found", c.found]].forEach(([k, v], n) => {
+        const part = el("div", "lf-part" + (n === 2 ? " lf-part-found" : ""));
+        part.append(el("p", "lf-part-label", k), el("p", "lf-part-text", v));
+        panel.append(part);
+      });
+      const dl = el("dl", "lf-data");
+      c.rows.forEach(([k, v, kind]) => {
+        const row = el("div", "lf-row" + (kind === "big" ? " lf-row-big" : ""));
+        const dd = el("dd", kind === "mono" || kind === "big" ? "mono" : "");
+        if (typeof v === "string") dd.textContent = v; else dd.append(v);
+        row.append(el("dt", "", k), dd);
+        dl.append(row);
+      });
+      panel.append(dl);
+    }
+
+    /* --- moving through the steps --- */
+    function arrive(i) {
+      cancelAnimationFrame(st.raf);
+      st.traveling = false;
+      st.target = null;
+      packet.hidden = true;
+      st.step = i;
+      nowCount.textContent = "Step " + (i + 1) + " of " + NODES.length + ": ";
+      nowName.textContent = NODES[i].name;
+      nowName.className = "lf-now-name" + (NODES[i].mono ? " mono" : "");
+      nodeEls.forEach((n, k) => {
+        n.li.classList.toggle("is-done", k < i);
+        n.li.classList.toggle("is-active", k === i);
+        if (k === i) n.btn.setAttribute("aria-current", "step"); else n.btn.removeAttribute("aria-current");
+      });
+      // the result box takes the verdict's icon and colour once the packet is back
+      const r = nodeEls[last];
+      const v = VERDICTS[st.data.verdict];
+      r.icon.className = "lf-icon" + (i === last ? " " + st.data.verdict : "");
+      r.icon.replaceChildren(icon(i === last ? v.icon : NODES[last].icon));
+      renderPanel();
+      placePanel();
+      layoutLines();
+      if (st.userDriven && !wide.matches) {
+        panel.scrollIntoView({ block: "nearest", behavior: reduce.matches ? "auto" : "smooth" });
+      }
+      updateButtons();
+    }
+
+    function travelTo(next, done) {
+      if (next > last) return;
+      if (reduce.matches) { arrive(next); if (done) done(); return; }
+      const from = st.step;
+      // on phones the panel closes first, so the next box moves up before the packet leaves
+      if (!wide.matches) { panel.remove(); layoutLines(); }
+      const a = center(from), b = center(next);
+      nodeEls[from].li.classList.remove("is-active");
+      nodeEls[from].li.classList.add("is-done");
+      st.traveling = true;
+      st.target = next;
+      packet.hidden = false;
+      const t0 = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / TRAVEL_MS);
+        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
+        packet.style.transform = "translate(" + (a.x + (b.x - a.x) * e) + "px," + (a.y + (b.y - a.y) * e) + "px)";
+        if (t < 1) st.raf = requestAnimationFrame(step);
+        else { arrive(next); if (done) done(); }
+      };
+      st.raf = requestAnimationFrame(step);
+      updateButtons();
+    }
+
+    function schedule(delay) {
+      clearTimeout(st.timer);
+      if (!st.playing) return;
+      if (st.step >= last) { setPlaying(false); return; }
+      st.timer = setTimeout(() => travelTo(st.step + 1, () => schedule(DWELL_MS)), delay);
+    }
+    function setPlaying(on) {
+      st.playing = on;
+      if (!on) clearTimeout(st.timer);
+      updateButtons();
+    }
+    function stopAll() {
+      setPlaying(false);
+      if (st.traveling) arrive(st.target);
+    }
+    function updateButtons() {
+      playBtn.replaceChildren(icon(st.playing ? "pause" : "play"), st.playing ? "Pause" : "Play");
+      playBtn.setAttribute("aria-pressed", String(st.playing));
+      nextBtn.disabled = !st.data || (st.step >= last && !st.traveling);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (!st.data) return;
+      st.userDriven = true;
+      if (st.playing) { setPlaying(false); return; }
+      if (st.step >= last && !st.traveling) arrive(0);
+      setPlaying(true);
+      if (!st.traveling) schedule(st.step === 0 ? 400 : 0);
+    });
+    nextBtn.addEventListener("click", () => {
+      st.userDriven = true;
+      setPlaying(false);
+      if (st.traveling) arrive(st.target);
+      else if (st.step < last) travelTo(st.step + 1);
+    });
+    replayBtn.addEventListener("click", () => {
+      if (!st.data) return;
+      st.userDriven = true;
+      stopAll();
+      arrive(0);
+      setPlaying(true);
+      schedule(900);
+    });
+
+    /* --- data: live API answer, or the saved sample --- */
+    function useData(data, meta, autoplay) {
+      stopAll();
+      st.data = data;
+      st.meta = meta;
+      packetTag.textContent = data.host.length > 28 ? data.host.slice(0, 27) + "…" : data.host;
+      exButtons.forEach((b, k) => b.setAttribute("aria-pressed", String(EXAMPLES[k].url === data.url)));
+      arrive(0);
+      if (autoplay && !reduce.matches) { setPlaying(true); schedule(900); }
+    }
+
+    function setStatus(text) { status.textContent = text; }
+
+    async function runUrl(url, isExample) {
+      st.userDriven = true;
+      const sample = samples[url];
+      if (!apiBase) {
+        useData(sample, { live: false }, true);
+        setStatus("Offline copy: saved answers from the real API.");
+        return;
+      }
+      const id = ++st.request;
+      if (st.controller) st.controller.abort();
+      const controller = new AbortController();
+      st.controller = controller;
+      const wait = isExample ? EXAMPLE_WAIT_MS : CUSTOM_WAIT_MS;
+      const timer = setTimeout(() => controller.abort(), wait);
+      const slow = setTimeout(() => { if (id === st.request) setStatus("Waking up the checker, this can take up to a minute…"); }, 4000);
+      setStatus("Asking the live API…");
+      const t0 = performance.now();
+      let data = null;
+      try {
+        const res = await fetch(apiBase + "/predict", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: url }), signal: controller.signal,
+        });
+        const body = await res.json().catch(() => null);
+        if (res.ok && body) data = body;
+        else if (body && typeof body.detail === "string" && res.status < 500) {
+          clearTimeout(timer); clearTimeout(slow);
+          if (id === st.request) setStatus(body.detail);
+          return;
+        }
+      } catch (e) { /* asleep, offline or too slow: fall back below */ }
+      clearTimeout(timer); clearTimeout(slow);
+      if (id !== st.request) return; // a newer request started meanwhile
+      if (data) {
+        useData(data, { live: true, ms: Math.round(performance.now() - t0), api: hostOf(apiBase) }, true);
+        setStatus("Live answer from the API.");
+      } else if (sample) {
+        useData(sample, { live: false }, true);
+        setStatus("The API is asleep or offline, so this is a saved answer from it.");
+      } else {
+        setStatus("The checker is offline, try again soon. The examples still work with saved answers.");
+      }
+    }
+
+    /* --- start: the first example's saved answer, paused on step 1 --- */
+    const first = samples[EXAMPLES[0].url];
+    if (first) {
+      useData(first, { live: false }, false);
+      setStatus(apiBase ? "Press Play, or pick an example to ask the live API." : "Offline copy: saved answers from the real API. Press Play.");
+    }
+    updateButtons();
+  }
+
+  window.LureLensFlow = { mount: mount, icon: icon, EXAMPLES: EXAMPLES };
+})();

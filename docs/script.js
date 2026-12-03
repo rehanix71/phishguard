@@ -22,6 +22,9 @@ function apiBase() {
 }
 const API_URL = apiBase();
 
+// The animated "How it works" flow (flow.js) asks the same API
+if (window.LureLensFlow) window.LureLensFlow.mount(document.getElementById("flowDemo"), { apiBase: API_URL });
+
 /* ---------- 2) Icons, nav, theme ---------- */
 function drawIcons() {
   if (window.lucide) window.lucide.createIcons();

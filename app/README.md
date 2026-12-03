@@ -7,7 +7,7 @@ Render's free plan (see `render.yaml` in the repo root and `DEPLOY.md`).
 - `GET /`: short info and the model's test metrics
 - `GET /health`: `{"status": "ok"}`
 - `POST /predict` with `{"url": "https://example.com"}`: verdict, phishing probability, top
-  reasons, feature contributions and rule warnings
+  reasons, feature contributions (with each feature's value and typical value) and rule warnings
 - `GET /docs`: interactive test page
 
 ```bash

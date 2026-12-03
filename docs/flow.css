@@ -1,0 +1,191 @@
+/* =========================================================
+   flow.css: the animated "How it works" flow (docs/flow.js)
+   Uses the site tokens from style.css (colours, fonts, spacing, icon size).
+   Monochrome; colour only for the verdict at the last step.
+   tools/build_flow.py copies this file into docs/flow.html.
+   ========================================================= */
+
+.lf { --lf-icon: 32px; --lf-pad: 10px; --lf-gap: 22px; --lf-sticky-top: 72px; }
+.lf .mono { font-family: var(--mono); }
+.lf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Top: examples, any URL, controls, status ---------- */
+.lf-top { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); margin-bottom: var(--s-6); }
+.lf-examples { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: center; }
+.lf-caption { font-size: var(--fs-xs); color: var(--muted); }
+.lf-ex {
+  display: inline-flex; align-items: baseline; gap: var(--s-2);
+  background: transparent; color: var(--text); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 999px; padding: var(--s-1) var(--s-3);
+}
+.lf-ex:hover { border-color: var(--muted); }
+.lf-ex[aria-pressed="true"] { border-color: var(--text); }
+.lf-ex-host { font: 400 var(--fs-xs) var(--mono); }
+.lf-ex-hint { font: 400 0.75rem var(--font); color: var(--muted); }
+
+.lf-custom {
+  display: flex; gap: var(--s-2); width: 100%; max-width: 520px; padding: var(--s-1);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.lf-custom:focus-within { border-color: var(--text); box-shadow: 0 0 0 3px var(--focus-soft); }
+.lf-input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text);
+  font: 400 var(--fs-xs) var(--mono); padding: var(--s-2);
+}
+.lf-input::placeholder { color: var(--muted); }
+
+.lf-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
+.lf-btn {
+  display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer;
+  border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text);
+  font: 600 var(--fs-xs) var(--font); padding: var(--s-2) var(--s-3);
+}
+.lf-btn:hover { border-color: var(--muted); }
+.lf-btn:disabled { opacity: 0.45; cursor: default; }
+.lf-btn-primary { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); min-width: 6.5rem; justify-content: center; }
+.lf-btn-primary:hover { opacity: 0.88; }
+.lf-status { margin: 0; min-height: 1.5em; font-size: var(--fs-xs); color: var(--muted); text-align: center; }
+
+/* ---------- Big step label above the diagram (stays in view while scrolling) ---------- */
+.lf-now {
+  position: sticky; top: var(--lf-sticky-top); z-index: 5; margin: 0 0 var(--s-5);
+  padding: var(--s-2) 0; background: var(--bg); text-align: center;
+  font: 600 var(--fs-xl)/1.2 var(--font-head); letter-spacing: -0.02em;
+}
+.lf-now-count { color: var(--muted); }
+.lf-now-name.mono { font-family: var(--mono); font-size: 0.85em; letter-spacing: 0; }
+@media (max-width: 520px) { .lf-now { font-size: var(--fs-lg); } }
+
+/* ---------- Stage: diagram + panel ---------- */
+.lf-stage { display: grid; gap: var(--s-6); }
+/* two columns from tablet width: diagram left, step panel right */
+@media (min-width: 768px) {
+  .lf-stage { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); align-items: start; }
+  .lf-side { position: sticky; top: 88px; }
+}
+
+/* the diagram: boxes in three zones, lines drawn in an SVG behind them */
+.lf-diagram { position: relative; }
+.lf-lines { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
+.lf-lines line { stroke: var(--border); stroke-width: 2; }
+.lf-lines line.is-done { stroke: var(--muted); }
+
+.lf-zone + .lf-zone { margin-top: var(--lf-gap); }
+.lf-zone-label {
+  margin: 0 0 var(--s-2) calc(var(--lf-pad) + var(--lf-icon) + var(--s-3));
+  font-size: var(--fs-xs); font-weight: 500; color: var(--muted);
+}
+.lf-zone-api { background: var(--surface); border-radius: var(--radius); padding: var(--s-3); margin-left: calc(-1 * var(--s-3)); margin-right: calc(-1 * var(--s-3)); }
+.lf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--lf-gap); }
+
+.lf-node-btn {
+  position: relative; z-index: 2; display: flex; align-items: center; gap: var(--s-3); width: 100%;
+  padding: 8px var(--lf-pad); text-align: left; cursor: pointer; font: inherit; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  transition: border-color 0.25s, box-shadow 0.25s, color 0.25s;
+}
+.lf-zone-api .lf-node-btn { background: var(--bg); }
+.lf-node-btn:hover { border-color: var(--muted); }
+.lf-icon {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: var(--lf-icon); height: var(--lf-icon); border-radius: 8px; border: 1px solid var(--border);
+  color: var(--muted); background: transparent; transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s;
+}
+.lf-node-text { display: grid; min-width: 0; }
+/* fixed line height: the bigger active title does not move the boxes below */
+.lf-name { font-size: var(--fs-sm); font-weight: 600; line-height: 24px; color: var(--muted); }
+.lf-name.mono { font-size: var(--fs-xs); }
+.lf-cap { font-size: 0.75rem; color: var(--muted); }
+
+/* finished steps: a check mark at the right */
+.lf-check { display: flex; margin-left: auto; color: var(--text); visibility: hidden; }
+.lf-node.is-done .lf-check { visibility: visible; }
+.lf-node.is-done .lf-icon { color: var(--text); }
+.lf-node.is-done .lf-name { color: var(--text); }
+
+/* every box except the active one fades to 40%, so the active step is obvious
+   (only the contents fade: the box stays solid, so the line does not show through) */
+.lf-node-btn > * { transition: opacity 0.3s; }
+.lf-node:not(.is-active) .lf-node-btn > * { opacity: 0.4; }
+.lf-node:not(.is-active) .lf-node-btn:hover > * { opacity: 0.75; }
+/* scrolling to a step leaves room for the sticky header and the step label */
+.lf-node, .lf-panel { scroll-margin-top: calc(var(--lf-sticky-top) + 64px); }
+
+/* the active step: thick border (a ring, so the box keeps its size), bigger bold icon and title */
+.lf-node.is-active .lf-node-btn { border-color: var(--text); box-shadow: 0 0 0 2px var(--text); }
+.lf-node.is-active .lf-name { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
+.lf-node.is-active .lf-name.mono { font-size: var(--fs-md); }
+.lf-node.is-active .lf-cap { color: var(--text); }
+.lf-node.is-active .lf-icon { background: var(--text); color: var(--bg); border-color: var(--text); transform: scale(1.2); }
+.lf-node.is-active .lf-icon .icon { stroke-width: 2.25; }
+/* the last box shows the verdict: icon + colour (the label is in the panel) */
+.lf-node.is-active .lf-icon.safe { background: transparent; color: var(--safe); border-color: var(--safe); }
+.lf-node.is-active .lf-icon.suspicious { background: transparent; color: var(--warning); border-color: var(--warning); }
+.lf-node.is-active .lf-icon.likely_phishing { background: transparent; color: var(--danger); border-color: var(--danger); }
+
+/* the packet: a small glowing dot with the hostname */
+.lf-packet { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
+.lf-packet[hidden] { display: none; }
+.lf-packet-in { display: flex; align-items: center; gap: var(--s-2); transform: translate(-6px, -50%); }
+.lf-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--text);
+  box-shadow: 0 0 0 4px var(--focus-soft), 0 0 14px 2px var(--focus-soft);
+}
+.lf-tag {
+  font-size: 0.75rem; color: var(--text); white-space: nowrap;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px var(--s-2);
+}
+
+/* ---------- Panel ---------- */
+.lf-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-5); }
+.lf-zone-api .lf-panel { background: var(--bg); }
+/* on phones the panel opens under the active box, right of the line */
+.lf-node .lf-panel { margin: var(--s-3) 0 0 calc(var(--lf-pad) + var(--lf-icon) + var(--s-2)); padding: var(--s-4); position: relative; z-index: 2; }
+.lf-panel h3 { font-family: var(--font-head); font-size: var(--fs-lg); margin: 0 0 var(--s-4); }
+/* the 3 parts: what it does, like in real life, what it found */
+.lf-part + .lf-part { margin-top: var(--s-4); }
+.lf-part-label { margin: 0 0 var(--s-1); font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+.lf-part-text { margin: 0; font-size: var(--fs-sm); max-width: 60ch; }   /* 60ch: about 70 characters */
+.lf-part-found .lf-part-text { font-size: var(--fs-md); font-weight: 500; }
+.lf-data { display: grid; gap: var(--s-3); margin: var(--s-4) 0 0; padding-top: var(--s-4); border-top: 1px solid var(--border); }
+.lf-row { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: var(--s-3); font-size: var(--fs-xs); }
+.lf-row dt { color: var(--muted); }
+.lf-row dd { margin: 0; overflow-wrap: anywhere; }
+.lf-row-big dd { font-size: var(--fs-xl); line-height: 1.1; }
+.lf-reasons, .lf-warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.lf-reasons li { position: relative; padding-left: var(--s-3); }
+.lf-reasons li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.lf-warnings li { display: flex; gap: var(--s-2); align-items: flex-start; }
+.lf-warnings .high .icon { color: var(--danger); }
+.lf-warnings .medium .icon { color: var(--warning); }
+.lf-warnings .low .icon { color: var(--muted); }
+.lf-verdict { display: inline-flex; align-items: center; gap: var(--s-2); font: 700 var(--fs-md) var(--font-head); }
+.lf-verdict.safe { color: var(--safe); }
+.lf-verdict.suspicious { color: var(--warning); }
+.lf-verdict.likely_phishing { color: var(--danger); }
+
+/* laptops: a wider diagram, examples on one line, the URL box and controls side by side */
+@media (min-width: 1200px) {
+  .lf-stage { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: var(--s-7); }
+  .lf-top { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  .lf-examples, .lf-status { flex-basis: 100%; }
+  .lf-panel { padding: var(--s-6); }
+}
+
+/* wide screens: the data sits next to the 3 parts instead of under them */
+@media (min-width: 1440px) {
+  .lf-side .lf-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-7); align-items: start; }
+  .lf-side .lf-panel h3 { grid-column: 1 / -1; }
+  .lf-side .lf-part { grid-column: 1; }
+  .lf-side .lf-part + .lf-part { margin-top: var(--s-4); }
+  .lf-side .lf-data { grid-column: 2; grid-row: 2 / span 3; margin: 0; padding: 0 0 0 var(--s-6); border-top: 0; border-left: 1px solid var(--border); }
+}
+
+@media (max-width: 520px) {
+  .lf-row { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* No travelling or fading for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .lf *, .lf *::before { transition: none !important; animation: none !important; }
+}

@@ -83,12 +83,13 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { margin: 0 0 var(--s-4); font-family: var(--font-head); line-height: 1.15; letter-spacing: -0.02em; font-weight: 700; color: var(--text); }
+h1, h2, h3 { margin: 0 0 var(--s-4); font-family: var(--font-head); line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; color: var(--text); }
 p { margin: 0 0 var(--s-4); }
 a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--muted); }
 a:hover { text-decoration-color: var(--text); }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
+[hidden] { display: none !important; }   /* hidden wins over display: flex */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 6px; }
 .icon { width: var(--icon); height: var(--icon); stroke-width: var(--icon-stroke); flex-shrink: 0; }
@@ -96,7 +97,7 @@ a:hover { text-decoration-color: var(--text); }
 /* ---------- 3) Layout ---------- */
 .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--s-4); }
 .section { padding: var(--s-9) 0 0; scroll-margin-top: 72px; }
-.section-title { font-size: var(--fs-xl); text-align: center; margin-bottom: var(--s-7); }
+.section-title { font-size: var(--fs-xl); text-align: center; margin-bottom: var(--s-3); }
 
 /* ---------- 4) Nav ---------- */
 .nav { position: sticky; top: 0; z-index: 10; background: var(--nav-bg); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
@@ -104,17 +105,19 @@ a:hover { text-decoration-color: var(--text); }
 .nav-inner { display: flex; align-items: center; height: 64px; }
 .brand {
   display: flex; align-items: center; gap: var(--s-2);
-  font-family: var(--font-head); font-weight: 800; font-size: var(--fs-lg);
+  font-family: var(--font-head); font-weight: 600; font-size: var(--fs-lg);
   color: var(--text); text-decoration: none; letter-spacing: -0.02em;
 }
-.nav-links { display: flex; gap: var(--s-3); margin-left: auto; align-items: center; }
-.nav-links a { color: var(--muted); display: inline-flex; }
+.nav-links { display: flex; gap: var(--s-1); margin-left: auto; align-items: center; }
+.nav-links a { color: var(--muted); display: inline-flex; text-decoration: none; transition: color 0.15s, background-color 0.15s; }
 .nav-links a:hover { color: var(--text); }
-.icon-btn {
+/* the GitHub link and the theme button: same 36px icon button, no border */
+.icon-btn, .nav-links a:not(.nav-text) {
   display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
-  border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
 }
-.icon-btn:hover { color: var(--text); border-color: var(--muted); }
+.icon-btn:hover, .nav-links a:not(.nav-text):hover { color: var(--text); background: var(--surface); }
 /* show the moon in light mode, the sun in dark mode */
 .theme-light-only { display: none; }
 :root[data-theme="light"] .theme-light-only { display: inline-flex; }
@@ -148,7 +151,9 @@ a:hover { text-decoration-color: var(--text); }
 .btn-primary:hover { opacity: 0.88; }
 .btn-primary:disabled { opacity: 0.6; cursor: wait; }
 
-.examples { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: center; margin-top: var(--s-4); font-size: var(--fs-xs); }
+.examples { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; justify-content: center; margin: var(--s-4) 0 0; font-size: var(--fs-xs); }
+/* wider than the checker on desktop, so the 4 examples fit on one line */
+@media (min-width: 820px) { .examples { margin: var(--s-4) calc(-1 * var(--s-8)) 0; } }
 .chip {
   font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted);
   background: transparent; border: 1px solid var(--border); border-radius: 999px;
@@ -168,7 +173,7 @@ a:hover { text-decoration-color: var(--text); }
   padding: var(--s-6);
 }
 .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-2); }
-.verdict { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--font-head); font-weight: 700; font-size: var(--fs-lg); }
+.verdict { display: inline-flex; align-items: center; gap: var(--s-2); font-family: var(--font-head); font-weight: 600; font-size: var(--fs-lg); }
 .verdict.safe { color: var(--safe); }
 .verdict.suspicious { color: var(--warning); }
 .verdict.likely_phishing { color: var(--danger); }
@@ -176,8 +181,11 @@ a:hover { text-decoration-color: var(--text); }
 .result-meta { font-size: var(--fs-sm); margin-bottom: var(--s-5); }
 .result-meta .mono { color: var(--text); }
 
-.list-title { font-family: var(--font); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: var(--s-5) 0 var(--s-3); }
+.list-title { font-family: var(--font); font-size: var(--fs-sm); font-weight: 500; color: var(--muted); letter-spacing: 0; margin: var(--s-5) 0 var(--s-3); }
 .reasons, .warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); font-size: var(--fs-sm); }
+.reasons li, .warnings li { max-width: 60ch; }   /* readable line length on wide screens */
+/* reasons and warnings: side by side when there is room, else stacked (a hidden block takes no column) */
+.result-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); column-gap: var(--s-6); }
 .reasons li { padding-left: var(--s-4); position: relative; }
 .reasons li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
 .warnings li { display: flex; gap: var(--s-2); align-items: flex-start; }
@@ -201,7 +209,7 @@ a:hover { text-decoration-color: var(--text); }
 .details[open] .chevron { transform: rotate(180deg); }
 .details-body { margin-top: var(--s-4); }
 .details-title { font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--s-1); }
-.details-note { font-size: var(--fs-xs); margin-bottom: var(--s-4); }
+.details-note { font-size: var(--fs-xs); margin-bottom: var(--s-4); max-width: 60ch; }
 .details-note:last-child { margin: var(--s-4) 0 0; }
 
 .chart { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
@@ -209,55 +217,64 @@ a:hover { text-decoration-color: var(--text); }
 .bar-label { overflow-wrap: anywhere; }
 .bar-track { position: relative; height: 8px; }
 .bar-track::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--border); }
-.bar { position: absolute; top: 0; height: 100%; border-radius: 4px; min-width: 2px; }
+.bar { position: absolute; top: 0; height: 100%; border-radius: 4px; }   /* 0 pts: no bar */
 .bar.up { left: 50%; background: var(--danger-fill); }
 .bar.down { right: 50%; background: var(--safe-fill); }
 .bar-value { font-family: var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
 
-/* ---------- 7) How it works: flow diagram ----------
-   A vertical timeline: icon boxes joined by a line. Steps 3 to 7 run on the
-   API, so they sit together on a surface panel. */
-.section-lead { color: var(--muted); text-align: center; max-width: 48ch; margin: calc(-1 * var(--s-5)) auto var(--s-7); }
-.flow { max-width: 640px; margin: 0 auto; --flow-icon: 40px; --flow-pad: var(--s-4); }
-.flow-list { list-style: none; margin: 0; padding: 0; }
-.flow-step { position: relative; display: grid; grid-template-columns: var(--flow-icon) 1fr; gap: var(--s-4); padding-bottom: var(--s-5); }
-/* the line from this icon down to the next one */
-.flow-step::before { content: ""; position: absolute; left: calc(var(--flow-icon) / 2); top: var(--flow-icon); bottom: 0; width: 1px; background: var(--border); }
-.flow-last::before { display: none; }
-.flow-last { padding-bottom: 0; }
-.flow-icon {
-  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
-  width: var(--flow-icon); height: var(--flow-icon); border: 1px solid var(--border); border-radius: 10px;
-  background: var(--bg); color: var(--text);
-}
-.flow-body h3 { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--fs-md); margin: var(--s-2) 0 var(--s-1); }
-.flow-num { font-size: var(--fs-xs); color: var(--muted); font-weight: 400; }
-.flow-files { font-size: var(--fs-xs); color: var(--muted); margin-bottom: var(--s-1); overflow-wrap: anywhere; }
-.flow-files .mono { color: var(--text); }
-.flow-body > p:last-child { font-size: var(--fs-sm); margin: 0; }
-
-.flow-group {
-  position: relative; margin: 0 calc(-1 * var(--flow-pad)); padding: var(--s-4) var(--flow-pad) 0;
-  background: var(--surface); border-radius: var(--radius);
-}
-/* keep the line running through the panel, also past its label */
-.flow-group::before { content: ""; position: absolute; left: calc(var(--flow-pad) + var(--flow-icon) / 2); top: 0; bottom: 0; width: 1px; background: var(--border); }
-.flow-group .flow-icon { background: var(--surface); }
-.flow-group-label {
-  position: relative; margin: 0 0 var(--s-4) calc(var(--flow-icon) + var(--s-4));
-  font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
-}
-.flow-group-label .mono { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: var(--s-2); }
+/* ---------- 7) How it works ----------
+   The animated flow has its own file, flow.css (used by flow.js). */
+.section-lead { color: var(--muted); text-align: center; max-width: 52ch; margin: 0 auto var(--s-6); }
 .flow-more { text-align: center; font-size: var(--fs-sm); margin: var(--s-7) 0 0; }
 
-.nav-text { font-size: var(--fs-sm); margin-right: var(--s-2); }
+.nav-text { font-size: var(--fs-sm); margin-right: var(--s-3); }
 
 /* ---------- 8) Footer ---------- */
-.footer { margin-top: var(--s-9); border-top: 1px solid var(--border); padding: var(--s-6) 0; font-size: var(--fs-xs); }
+.footer { margin-top: var(--s-8); border-top: 1px solid var(--border); padding: var(--s-6) 0; font-size: var(--fs-xs); }
 .footer-inner { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); align-items: center; }
 .footer-inner > a { margin-left: auto; color: var(--muted); }
 .small-brand { font-size: var(--fs-sm); }
 .footer-credit { flex-basis: 100%; margin: 0; }
+
+/* ---------- Empty result (laptops only, before the first check) ---------- */
+.result-empty { display: none; }
+.result-empty-title { font: 600 var(--fs-lg) var(--font-head); margin-bottom: var(--s-5); }
+.bands { list-style: none; margin: 0 0 var(--s-5); padding: 0; display: grid; gap: var(--s-3); }
+.bands li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-3); border-bottom: 1px solid var(--border); }
+.bands li:last-child { border-bottom: 0; padding-bottom: 0; }
+.bands .verdict { font-size: var(--fs-md); }
+.bands .mono { font-size: var(--fs-sm); }
+.result-empty-note { font-size: var(--fs-sm); max-width: 60ch; margin: 0; }
+
+/* ---------- Tablets (768 to 1199px): wider content ---------- */
+@media (min-width: 768px) {
+  .container { max-width: 1120px; padding: 0 var(--s-6); }
+  .checker { max-width: 760px; }
+  .result { max-width: 960px; }
+}
+
+/* ---------- Laptops and PCs (1200px and up): full width, two columns ---------- */
+@media (min-width: 1200px) {
+  .container { max-width: 1760px; padding: 0 clamp(var(--s-6), 4vw, var(--s-8)); }
+  .hero { padding-top: var(--s-8); text-align: left; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-8); align-items: start; }
+  /* the checker stays in view while you scroll a long result */
+  .hero-main { position: sticky; top: 96px; }
+  .hero h1 { margin: 0 0 var(--s-4); }
+  .hero-sub { margin: 0 0 var(--s-6); max-width: 40ch; }
+  .checker { max-width: none; margin: 0; }
+  .examples, .status { justify-content: flex-start; }
+  .examples { margin: var(--s-4) 0 0; }
+  .result { max-width: none; margin: 0; }
+  .result[hidden] + .result-empty {
+    display: block; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: var(--s-6);
+  }
+  /* footer in one row: brand, copyright, dataset credit, GitHub */
+  .footer-inner { display: grid; grid-template-columns: auto auto 1fr auto; gap: var(--s-5); }
+  .footer-credit { order: 3; text-align: right; }
+  .footer-inner > a { order: 4; margin-left: 0; }
+}
 
 /* ---------- Phones ---------- */
 @media (max-width: 640px) {
@@ -267,9 +284,11 @@ a:hover { text-decoration-color: var(--text); }
   .checker-input { flex-basis: 100%; }
   .checker-row .btn { width: 100%; }
   .result { padding: var(--s-5) var(--s-4); }
-  .flow-group-label .mono { display: block; margin: var(--s-1) 0 0; }
-  .flow { --flow-pad: var(--s-2); }
-  .bar-row { grid-template-columns: 1fr 3.5rem; row-gap: var(--s-1); }
-  .bar-label { grid-column: 1 / -1; }
+  /* label and value on one line, the bar full width under them */
+  .bar-row { grid-template-columns: 1fr auto; grid-template-areas: "label value" "bar bar"; row-gap: var(--s-1); }
+  .bar-label { grid-area: label; }
+  .bar-value { grid-area: value; }
+  .bar-track { grid-area: bar; }
+  .chart { gap: var(--s-3); }
   .footer-inner > a { margin-left: 0; }
 }

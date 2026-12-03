@@ -4,9 +4,60 @@ Three diagrams: what happens when you check a link, how the model was trained, a
 project gets online. GitHub shows the diagrams directly. In VS Code, install the free extension
 **Markdown Preview Mermaid Support** and open the preview (`Ctrl+Shift+V`).
 
+- [The animated flow on the site](#the-animated-flow-on-the-site)
 - [1. Request flow: checking a link](#1-request-flow-checking-a-link)
 - [2. Training flow: building the model](#2-training-flow-building-the-model)
 - [3. Deploy flow: from a push to the live site](#3-deploy-flow-from-a-push-to-the-live-site)
+
+## The animated flow on the site
+
+The "How it works" section of the website shows the request flow (diagram 1 below) as an
+animation. A small glowing dot carrying the hostname moves along the lines from box to box. When it
+reaches a box, that box gets a thick border, a bigger bold icon and title, and full-brightness text;
+all other boxes fade to 40%, and finished steps get a check mark. A big label above the diagram
+says where you are, e.g. "Step 5 of 8: rules.py".
+
+The panel explains each step in very simple English, in 3 parts: **what it does**, **like in real
+life** (an everyday comparison) and **what it found** for this URL (real data). The raw data is
+shown under them (next to them on wide screens).
+
+| Box | Like in real life | What it found (real data) |
+|---|---|---|
+| 1. Browser or extension | Showing a letter to a friend and asking if it looks real | The URL you entered |
+| 2. script.js | Putting a letter in an envelope and posting it | Where it sent the link, and the JSON message |
+| 3. API on Render | A post office passing your letter to the right desk | How long the answer took, or that it is a saved answer |
+| 4. main.py | Reading only the sender's address on the envelope | The hostname and the main (registered) domain |
+| 5. rules.py | A guard at the door with a list of known friends, who also watches for fake ID cards | E.g. "facebook.com is rank 4 on the list, so it is trusted", and every warning |
+| 6. features.py | A nurse writing down height, weight and temperature before the doctor decides | Length, digits and hyphens of the hostname, plus 6 of the 17 values next to their typical value |
+| 7. Model | A bank cashier who spots a fake note from small details | The phishing probability, e.g. "99%", its band and the feature that pushed it most |
+| 8. Result | Getting your letter back with a note: safe, be careful, or do not trust | The verdict (icon, label, colour), who decided (list or model) and the top 3 reasons |
+
+- **Examples:** `paypal-login-verify.xyz` (likely phishing, model), `facebook.com` (safe, decided
+  by the list) and `secure-account-update.com` (suspicious, 40%). There is also a box for any URL.
+- **Data:** the flow asks the live API. If the API is asleep or offline (an example waits 12
+  seconds, any other URL up to 90), the examples use saved answers from `docs/flow-samples.js`.
+- **Controls:** Play, Pause, Next step (one box at a time, good for a presentation) and Replay. You
+  can also click any box to jump to it. While playing, each step stays about 3 seconds and the dot
+  takes 1.2 seconds to move to the next box.
+- **Reduced motion:** if your system asks for less motion, the dot does not move and nothing plays
+  by itself; Next step shows each box straight away.
+- **Screen sizes:** on phones (below 768px) the boxes stay in one column and the panel opens under
+  the active box; from 768px the panel sits next to the diagram. The step label stays in view
+  while you scroll.
+- **Offline copy:** `docs/flow.html` is one file with everything inside (fonts, styles, script,
+  saved answers). Double-click it, no internet needed.
+
+| File | What it does |
+|---|---|
+| `docs/flow.js` | Builds the boxes, lines, dot, panel and controls; asks the API; falls back to the saved answers |
+| `docs/flow.css` | The look, with the site's colour, font and spacing tokens |
+| `docs/flow-samples.js` | Saved API answers for the 3 examples (generated) |
+| `docs/flow.html` | The offline single-file copy (generated) |
+| `tools/build_flow.py` | Makes the two generated files by calling the real API code. Run it after changing flow.js, flow.css, the model or the rules: `app/.venv/bin/python tools/build_flow.py` |
+| `app/tests/test_flow_files.py` | Fails if the generated files are out of date or the examples no longer give phishing / safe-by-list / suspicious |
+
+The feature values come from the API: each item in `model.contributions` has `value` (this URL)
+and `typical` (the training median).
 
 ## 1. Request flow: checking a link
 

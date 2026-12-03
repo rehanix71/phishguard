@@ -90,7 +90,8 @@ light phishing on cards 5.9, buttons 19.9.
 A verdict never relies on colour alone: always show an icon and a text label next to it.
 
 ### Typography
-- **Plus Jakarta Sans** (bold, geometric) for headings and the logo.
+- **Plus Jakarta Sans** (geometric, weight 600) for headings, the logo and the verdict.
+  Labels are sentence case, never uppercase with wide letter spacing.
 - **Inter** for body text.
 - **JetBrains Mono** only for URLs and numbers.
 - All from Google Fonts. Use the type scale and spacing tokens in `style.css`, not system fonts.
@@ -104,9 +105,24 @@ A verdict never relies on colour alone: always show an icon and a text label nex
 1. **Hero**: short headline and the URL checker (with a few example URLs)
 2. **Result card**: verdict, probability and who decided, top reasons, and rule warnings
    (warnings only when there are any)
-3. **How it works** (linked in the header): a flow diagram in plain HTML/CSS, 8 steps from the
-   URL to the result (site/extension → script.js → main.py → rules.py → features.py → model →
-   verdict → page), one short line and the file name under each step. Details in `FLOW.md`.
+
+Layout by width (`style.css`): phones below 768px, one column. Tablets 768 to 1199px, wider
+content (max 1120px), reasons and warnings side by side. Laptops and PCs from 1200px use the full
+width (side padding up to 80px, capped at 1760px): checker left (sticky) and result card right; before the
+first check the right side shows the three verdict bands. Paragraphs stay at most 60ch (about 70
+characters) wide.
+3. **How it works** (linked in the header): an animated, interactive flow (`docs/flow.js`,
+   `docs/flow.css`, plain JS/CSS). 8 boxes joined by lines (browser/extension → script.js → API on
+   Render → main.py → rules.py → features.py → model → result); a glowing dot with the hostname
+   travels between them. The active box gets a thick border and a bigger bold icon and title, the
+   others fade to 40%, done steps get a check mark, and a big "Step 5 of 8: rules.py" label sits
+   above. The panel explains each step in very simple English (what it does, like in real life,
+   what it found for this URL) with the real API data. Each step stays about 3 seconds. 3 examples
+   (phishing, safe by list, suspicious) and a box for any URL; live API first, saved answers from
+   `docs/flow-samples.js` if it is asleep. Play / Pause / Next step / Replay; no movement with
+   prefers-reduced-motion. `docs/flow.html` is the offline single-file copy. After changing
+   flow.js, flow.css, the model or the rules, run `app/.venv/bin/python tools/build_flow.py`
+   (a test fails if the files are out of date). Details in `FLOW.md`.
 4. **Footer**: author (Muhammad Rehan), GitHub link and the dataset credit
 
 No stats strip, dataset numbers, Model & limits section, tech stack or long text on the page.

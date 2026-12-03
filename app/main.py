@@ -91,6 +91,8 @@ class Contribution(BaseModel):
     feature: str
     label: str     # short name for the chart
     effect: float  # same meaning as Reason.effect
+    value: float   # this URL's value for the feature (what features.py computed)
+    typical: float  # the median value in the training data (used for the what-if test)
 
 
 class ModelResult(BaseModel):
@@ -185,10 +187,11 @@ def what_if_effects(x, prob):
     return prob - model.predict_proba(variants)[:, phish_col]
 
 
-def contributions(effects):
+def contributions(x, effects):
     order = np.argsort(-np.abs(effects))
     return [Contribution(feature=FEATURE_NAMES[i], label=FEATURE_LABELS[FEATURE_NAMES[i]],
-                         effect=round(float(effects[i]), 3)) for i in order]
+                         effect=round(float(effects[i]), 3), value=round(float(x[i]), 4),
+                         typical=round(float(baseline[i]), 4)) for i in order]
 
 
 def top_reasons(x, prob, host, effects, k=3):
@@ -273,7 +276,7 @@ def predict(req: PredictRequest):
         model=ModelResult(phishing_probability=round(prob, 4), band=band,
                           confidence=round(max(prob, 1 - prob), 4),
                           reasons=top_reasons(x, prob, host, effects),
-                          contributions=contributions(effects)),
+                          contributions=contributions(x, effects)),
         well_known=WellKnown(**well_known, used_for_verdict=use_list),
         warnings=[RuleWarning(**w) for w in warnings],
         disclaimer=DISCLAIMER,

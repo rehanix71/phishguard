@@ -60,6 +60,7 @@ body {
 }
 h2, p { margin: 0; }
 a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(--muted); }
+[hidden] { display: none !important; }   /* hidden wins over display: flex */
 .mono { font-family: var(--mono); }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; border-radius: 6px; }
 .icon { width: var(--icon); height: var(--icon); stroke-width: var(--icon-stroke); flex-shrink: 0; }
@@ -67,12 +68,13 @@ a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(-
 
 /* ---------- Header ---------- */
 .head { display: flex; align-items: center; justify-content: space-between; padding: var(--s-3) var(--s-4); }
-.brand { display: inline-flex; align-items: center; gap: var(--s-2); font: 800 var(--fs-lg) var(--font-head); letter-spacing: -0.02em; }
+.brand { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--fs-lg) var(--font-head); letter-spacing: -0.02em; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
-  border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
 }
-.icon-btn:hover { color: var(--text); border-color: var(--muted); }
+.icon-btn:hover { color: var(--text); background: var(--surface); }
 .theme-light-only { display: none; }
 :root[data-theme="light"] .theme-light-only { display: inline-flex; }
 :root[data-theme="light"] .theme-dark-only { display: none; }
@@ -80,7 +82,7 @@ a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(-
 main { padding: 0 var(--s-4) var(--s-4); }
 
 /* ---------- Checker ---------- */
-.caption { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: var(--s-2); }
+.caption { display: block; font-size: var(--fs-sm); font-weight: 500; color: var(--muted); margin-bottom: var(--s-2); }
 .checker-row {
   display: flex; gap: var(--s-2); padding: var(--s-1);
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -93,8 +95,8 @@ main { padding: 0 var(--s-4) var(--s-4); }
 }
 .checker-input::placeholder { color: var(--muted); }
 .btn {
-  display: inline-flex; align-items: center; gap: var(--s-1);
-  border: 0; border-radius: 8px; cursor: pointer;
+  display: inline-flex; align-items: center;
+  border: 0; border-radius: 8px; cursor: pointer; gap: var(--s-2);
   background: var(--btn-bg); color: var(--btn-text);
   font: 600 var(--fs-sm) var(--font); padding: var(--s-2) var(--s-3);
 }
@@ -111,7 +113,7 @@ main { padding: 0 var(--s-4) var(--s-4); }
 /* ---------- Result ---------- */
 .result { margin-top: var(--s-4); padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .result-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
-.verdict { display: inline-flex; align-items: center; gap: var(--s-2); font: 700 var(--fs-lg) var(--font-head); }
+.verdict { display: inline-flex; align-items: center; gap: var(--s-2); font: 600 var(--fs-lg) var(--font-head); }
 .verdict.safe { color: var(--safe); }
 .verdict.suspicious { color: var(--warning); }
 .verdict.likely_phishing { color: var(--danger); }
@@ -119,7 +121,7 @@ main { padding: 0 var(--s-4) var(--s-4); }
 .result-meta { margin-top: var(--s-1); font-size: var(--fs-sm); color: var(--muted); }
 .result-meta .mono { color: var(--text); }
 
-.list-title { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.list-title { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-sm); font-weight: 500; color: var(--muted); }
 .reasons, .warnings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
 .reasons li { position: relative; padding-left: var(--s-4); }
 .reasons li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }

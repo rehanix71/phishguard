@@ -151,3 +151,18 @@ def test_cors_firefox_extension_uuid():
     origin = "moz-extension://" + str(uuid.uuid4())
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
     assert r.headers.get("access-control-allow-origin") == origin
+
+
+def test_contributions_include_feature_values():
+    """Each contribution carries the URL's real feature value and the training median."""
+    from features import FEATURE_NAMES, extract_features
+    from main import stats
+    url = "https://paypal-login-verify.xyz/account"
+    r = check(url)
+    by_name = {c["feature"]: c for c in r["model"]["contributions"]}
+    real = dict(zip(FEATURE_NAMES, extract_features(url, stats)))
+    for name, value in real.items():
+        assert by_name[name]["value"] == pytest.approx(value, abs=1e-4)
+        assert "typical" in by_name[name]
+    assert by_name["HostLength"]["value"] == len("paypal-login-verify.xyz")
+    assert by_name["NoOfHyphensInHost"]["value"] == 2

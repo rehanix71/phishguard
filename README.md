@@ -16,8 +16,13 @@ likely phishing, how sure it is, and why.
 </p>
 
 ## How it works
-Diagrams of the request, training and deploy flows, with the file behind every step:
-**[FLOW.md](FLOW.md)**.
+- On the site, **How it works** is an animated flow: a dot carrying the URL moves from box to box
+  (browser → script.js → API → main.py → rules.py → features.py → model → result), and a panel shows
+  the real data at each step. Play, Pause, Next step and Replay let you go one step at a time.
+- **[docs/flow.html](docs/flow.html)** is the same flow as one file that works offline: download it
+  and double-click. It uses saved answers from the real API.
+- Diagrams of the request, training and deploy flows, with the file behind every step:
+  **[FLOW.md](FLOW.md)**.
 
 1. **Model (hostname only).** A gradient boosting model reads 17 features of the hostname (length,
    digits, hyphens, the domain ending, how random the name looks, ...) and returns a phishing
@@ -147,7 +152,9 @@ The first run downloads the dataset with `ucimlrepo` (UCI id 967) into `app/data
 ## Project structure
 ```
 app/            FastAPI API, features, rules, training, tests, saved model and lists
-docs/           Website (HTML, CSS, JavaScript); docs/screenshots/ for this README
+docs/           Website (HTML, CSS, JavaScript); flow.js/flow.css: animated "How it works";
+                flow.html: offline copy; docs/screenshots/ for this README
+tools/          build_flow.py: makes docs/flow-samples.js and docs/flow.html
 extension/      Browser extension for Chrome and Firefox (Manifest V3)
 .github/        GitHub Actions: runs the tests on every push and pull request
 render.yaml     Render settings for the API (free plan)
