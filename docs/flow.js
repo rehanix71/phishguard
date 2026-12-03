@@ -14,7 +14,7 @@
   "use strict";
 
   /* ---------- Icons (Lucide 0.468.0, ISC licence), built with DOM calls ---------- */
-  const ICONS = {"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"cloud":[["path",{"d":"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"}]],"cpu":[["rect",{"width":"16","height":"16","x":"4","y":"4","rx":"2"}],["rect",{"width":"6","height":"6","x":"9","y":"9","rx":"1"}],["path",{"d":"M15 2v2"}],["path",{"d":"M15 20v2"}],["path",{"d":"M2 15h2"}],["path",{"d":"M2 9h2"}],["path",{"d":"M20 15h2"}],["path",{"d":"M20 9h2"}],["path",{"d":"M9 2v2"}],["path",{"d":"M9 20v2"}]],"file-code":[["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}],["path",{"d":"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{"d":"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"}]],"info":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],"list-checks":[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2 4-4"}],["path",{"d":"M13 6h8"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 18h8"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"monitor":[["rect",{"width":"20","height":"14","x":"2","y":"3","rx":"2"}],["line",{"x1":"8","x2":"16","y1":"21","y2":"21"}],["line",{"x1":"12","x2":"12","y1":"17","y2":"21"}]],"moon":[["path",{"d":"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"}]],"octagon-alert":[["path",{"d":"M12 16h.01"}],["path",{"d":"M12 8v4"}],["path",{"d":"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"}]],"pause":[["rect",{"x":"14","y":"4","width":"4","height":"16","rx":"1"}],["rect",{"x":"6","y":"4","width":"4","height":"16","rx":"1"}]],"play":[["polygon",{"points":"6 3 20 12 6 21 6 3"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"scan-line":[["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{"d":"M7 12h10"}]],"server":[["rect",{"width":"20","height":"8","x":"2","y":"2","rx":"2","ry":"2"}],["rect",{"width":"20","height":"8","x":"2","y":"14","rx":"2","ry":"2"}],["line",{"x1":"6","x2":"6.01","y1":"6","y2":"6"}],["line",{"x1":"6","x2":"6.01","y1":"18","y2":"18"}]],"shield-alert":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"M12 8v4"}],["path",{"d":"M12 16h.01"}]],"shield-check":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m9 12 2 2 4-4"}]],"shield-x":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m14.5 9.5-5 5"}],["path",{"d":"m9.5 9.5 5 5"}]],"skip-forward":[["polygon",{"points":"5 4 15 12 5 20 5 4"}],["line",{"x1":"19","x2":"19","y1":"5","y2":"19"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"triangle-alert":[["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]]};
+  const ICONS = {"skip-back":[["polygon",{"points":"19 20 9 12 19 4 19 20"}],["line",{"x1":"5","x2":"5","y1":"19","y2":"5"}]],"check":[["path",{"d":"M20 6 9 17l-5-5"}]],"cloud":[["path",{"d":"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"}]],"cpu":[["rect",{"width":"16","height":"16","x":"4","y":"4","rx":"2"}],["rect",{"width":"6","height":"6","x":"9","y":"9","rx":"1"}],["path",{"d":"M15 2v2"}],["path",{"d":"M15 20v2"}],["path",{"d":"M2 15h2"}],["path",{"d":"M2 9h2"}],["path",{"d":"M20 15h2"}],["path",{"d":"M20 9h2"}],["path",{"d":"M9 2v2"}],["path",{"d":"M9 20v2"}]],"file-code":[["path",{"d":"M10 12.5 8 15l2 2.5"}],["path",{"d":"m14 12.5 2 2.5-2 2.5"}],["path",{"d":"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{"d":"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"}]],"info":[["circle",{"cx":"12","cy":"12","r":"10"}],["path",{"d":"M12 16v-4"}],["path",{"d":"M12 8h.01"}]],"list-checks":[["path",{"d":"m3 17 2 2 4-4"}],["path",{"d":"m3 7 2 2 4-4"}],["path",{"d":"M13 6h8"}],["path",{"d":"M13 12h8"}],["path",{"d":"M13 18h8"}]],"loader-circle":[["path",{"d":"M21 12a9 9 0 1 1-6.219-8.56"}]],"monitor":[["rect",{"width":"20","height":"14","x":"2","y":"3","rx":"2"}],["line",{"x1":"8","x2":"16","y1":"21","y2":"21"}],["line",{"x1":"12","x2":"12","y1":"17","y2":"21"}]],"moon":[["path",{"d":"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"}]],"octagon-alert":[["path",{"d":"M12 16h.01"}],["path",{"d":"M12 8v4"}],["path",{"d":"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"}]],"pause":[["rect",{"x":"14","y":"4","width":"4","height":"16","rx":"1"}],["rect",{"x":"6","y":"4","width":"4","height":"16","rx":"1"}]],"play":[["polygon",{"points":"6 3 20 12 6 21 6 3"}]],"rotate-ccw":[["path",{"d":"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{"d":"M3 3v5h5"}]],"scan-line":[["path",{"d":"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{"d":"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{"d":"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{"d":"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{"d":"M7 12h10"}]],"server":[["rect",{"width":"20","height":"8","x":"2","y":"2","rx":"2","ry":"2"}],["rect",{"width":"20","height":"8","x":"2","y":"14","rx":"2","ry":"2"}],["line",{"x1":"6","x2":"6.01","y1":"6","y2":"6"}],["line",{"x1":"6","x2":"6.01","y1":"18","y2":"18"}]],"shield-alert":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"M12 8v4"}],["path",{"d":"M12 16h.01"}]],"shield-check":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m9 12 2 2 4-4"}]],"shield-x":[["path",{"d":"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{"d":"m14.5 9.5-5 5"}],["path",{"d":"m9.5 9.5 5 5"}]],"skip-forward":[["polygon",{"points":"5 4 15 12 5 20 5 4"}],["line",{"x1":"19","x2":"19","y1":"5","y2":"19"}]],"sun":[["circle",{"cx":"12","cy":"12","r":"4"}],["path",{"d":"M12 2v2"}],["path",{"d":"M12 20v2"}],["path",{"d":"m4.93 4.93 1.41 1.41"}],["path",{"d":"m17.66 17.66 1.41 1.41"}],["path",{"d":"M2 12h2"}],["path",{"d":"M20 12h2"}],["path",{"d":"m6.34 17.66-1.41 1.41"}],["path",{"d":"m19.07 4.93-1.41 1.41"}]],"triangle-alert":[["path",{"d":"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{"d":"M12 9v4"}],["path",{"d":"M12 17h.01"}]]};
   function icon(name, extraClass) {
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
@@ -75,7 +75,6 @@
                           "SuffixLegitimateProb", "DomainEntropy"];
 
   const TRAVEL_MS = 1200;     // packet moving between two boxes (slow enough to follow)
-  const DWELL_MS = 3000;      // each step stays about 3 seconds while playing
   const EXAMPLE_WAIT_MS = 12000; // examples fall back to the saved answer after this
   const CUSTOM_WAIT_MS = 90000;  // any URL: the free API can take a minute to wake up
 
@@ -223,16 +222,31 @@
     return ul;
   }
 
-  /* ---------- The component ---------- */
+  /* ---------- The component: a guided reading mode ----------
+     Start: the packet goes to a box, the box opens and its text lights up word by word
+     (dim grey -> full white, about 300 ms a word, a short pause after a full stop).
+     When the text is fully lit, wait 1.5 s, close the box and travel to the next one.
+     Reduced motion: no moving packet and no word animation; the text shows at once. */
+  const SPEEDS = { slow: 450, normal: 300, fast: 180 };   // ms per word (normal is about 200 words a minute)
+  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one
+  const NEXT_WAIT_MS = 1500; // all text lit -> wait, then move on
+
   function mount(root, opts) {
     if (!root) return;
     const apiBase = (opts && opts.apiBase) || null;
     const samples = window.LURELENS_FLOW_SAMPLES || {};
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const wide = window.matchMedia("(min-width: 768px)"); // same breakpoint as flow.css
     const last = NODES.length - 1;
-    const st = { data: null, meta: null, step: 0, playing: false, traveling: false,
-                 target: null, raf: 0, timer: 0, request: 0, controller: null, userDriven: false };
+    const st = {
+      data: null, meta: null, step: 0,
+      playing: false,     // the tour runs on by itself (Start)
+      reading: false,     // words are lighting up now
+      word: 0,            // next word to light in this step
+      words: [],          // the word spans of this step, in reading order
+      traveling: false, target: null, raf: 0, timer: 0,
+      speed: "normal", request: 0, controller: null,
+      userDriven: false,  // scroll the open box into view only after the user did something
+    };
 
     /* --- build the DOM --- */
     root.replaceChildren();
@@ -252,13 +266,12 @@
     });
     top.append(examples);
 
-    let input = null;
     if (apiBase) {
       const form = el("form", "lf-custom");
       form.autocomplete = "off";
       const label = el("label", "lf-sr", "Any URL to follow through the flow");
       label.htmlFor = "lfUrl";
-      input = el("input", "lf-input");
+      const input = el("input", "lf-input");
       input.id = "lfUrl";
       input.type = "text";
       input.spellcheck = false;
@@ -270,16 +283,35 @@
       top.append(form);
     }
 
+    function button(cls, iconName, text) {
+      const b = el("button", "lf-btn" + (cls ? " " + cls : ""));
+      b.type = "button";
+      if (iconName) b.append(icon(iconName));
+      if (text) b.append(text);
+      return b;
+    }
     const controls = el("div", "lf-controls");
-    const playBtn = el("button", "lf-btn lf-btn-primary");
-    playBtn.type = "button";
-    const nextBtn = el("button", "lf-btn");
-    nextBtn.type = "button";
-    nextBtn.append(icon("skip-forward"), "Next step");
-    const replayBtn = el("button", "lf-btn");
-    replayBtn.type = "button";
-    replayBtn.append(icon("rotate-ccw"), "Replay");
-    controls.append(playBtn, nextBtn, replayBtn);
+    const playBtn = button("lf-btn-primary");
+    const prevBtn = button("", "skip-back", "Previous");
+    const nextBtn = button("", "skip-forward", "Next step");
+    const restartBtn = button("", "rotate-ccw", "Restart");
+    controls.append(playBtn, prevBtn, nextBtn, restartBtn);
+
+    // speed: Slow / Normal / Fast
+    const speedGroup = el("div", "lf-speed");
+    speedGroup.setAttribute("role", "group");
+    speedGroup.setAttribute("aria-label", "Reading speed");
+    const speedBtns = Object.keys(SPEEDS).map((key) => {
+      const b = button("lf-speed-btn", null, key[0].toUpperCase() + key.slice(1));
+      b.setAttribute("aria-pressed", String(key === st.speed));
+      b.addEventListener("click", () => {
+        st.speed = key;
+        speedBtns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      });
+      speedGroup.append(b);
+      return b;
+    });
+    controls.append(speedGroup);
     top.append(controls);
 
     const status = el("p", "lf-status");
@@ -287,7 +319,7 @@
     top.append(status);
     root.append(top);
 
-    // big label above the diagram: "Step 5 of 8: rules.py" (the panel is read out by screen readers)
+    // big label above the diagram: "Step 5 of 8: rules.py" (the open box is read out by screen readers)
     const now = el("p", "lf-now");
     now.setAttribute("aria-hidden", "true");
     const nowCount = el("span", "lf-now-count");
@@ -295,7 +327,6 @@
     now.append(nowCount, nowName);
     root.append(now);
 
-    const stage = el("div", "lf-stage");
     const diagram = el("div", "lf-diagram");
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
@@ -326,15 +357,16 @@
         const check = el("span", "lf-check");
         check.append(icon("check"));
         b.append(ic, t, check);
-        b.addEventListener("click", () => { st.userDriven = true; stopAll(); arrive(i); });
+        b.addEventListener("click", () => goTo(i, true));
         li.append(b);
         ol.append(li);
-        nodeEls[i] = { li, btn: b, icon: ic, name: n.name };
+        nodeEls[i] = { li, btn: b, icon: ic };
       });
       z.append(ol);
       diagram.append(z);
     });
 
+    // the packet: a glowing dot, with the hostname under it
     const packet = el("div", "lf-packet");
     packet.setAttribute("aria-hidden", "true");
     const packetIn = el("div", "lf-packet-in");
@@ -343,13 +375,11 @@
     packet.append(packetIn);
     packet.hidden = true;
     diagram.append(packet);
+    root.append(diagram);
 
-    const side = el("div", "lf-side");
-    const panel = el("aside", "lf-panel");
+    // the explanation: opens under the active box
+    const panel = el("div", "lf-panel");
     panel.setAttribute("aria-live", "polite");
-    side.append(panel);
-    stage.append(diagram, side);
-    root.append(stage);
 
     /* --- geometry: lines between the icon centres --- */
     function center(i) {
@@ -371,21 +401,30 @@
     if (window.ResizeObserver) new ResizeObserver(layoutLines).observe(diagram);
     window.addEventListener("resize", layoutLines);
 
-    /* --- the panel: beside the diagram on wide screens, under the active box on phones --- */
-    function placePanel() {
-      if (wide.matches) { if (panel.parentNode !== side) side.append(panel); }
-      else if (panel.parentNode !== nodeEls[st.step].li) nodeEls[st.step].li.append(panel);
+    /* --- the panel text: every word in its own span, so it can light up --- */
+    function wordSpans(text, into) {
+      text.split(/\s+/).filter(Boolean).forEach((w, k) => {
+        if (k) into.append(" ");
+        const span = el("span", "lf-w", w);
+        into.append(span);
+        st.words.push(span);
+      });
     }
-    wide.addEventListener("change", () => { placePanel(); layoutLines(); });
-
     function renderPanel() {
       const c = stepContent(st.step, st.data, st.meta);
       panel.replaceChildren();
-      panel.append(el("h3", "", c.title));
+      st.words = [];
+      st.word = 0;
+      const head = el("h3", "");
+      wordSpans(c.title, head);
+      panel.append(head);
+      const parts = el("div", "lf-parts");
       [["What it does", c.does], ["Like in real life", c.like], ["What it found", c.found]].forEach(([k, v], n) => {
         const part = el("div", "lf-part" + (n === 2 ? " lf-part-found" : ""));
-        part.append(el("p", "lf-part-label", k), el("p", "lf-part-text", v));
-        panel.append(part);
+        const text = el("p", "lf-part-text");
+        wordSpans(v, text);
+        part.append(el("p", "lf-part-label", k), text);
+        parts.append(part);
       });
       const dl = el("dl", "lf-data");
       c.rows.forEach(([k, v, kind]) => {
@@ -395,19 +434,60 @@
         row.append(el("dt", "", k), dd);
         dl.append(row);
       });
-      panel.append(dl);
+      const body = el("div", "lf-panel-body");
+      body.append(parts, dl);
+      panel.append(body);
+      if (reduce.matches) lightAll();
+    }
+    function lightAll() {
+      st.words.forEach((w) => w.classList.add("is-lit"));
+      st.word = st.words.length;
+    }
+    const fullyRead = () => st.word >= st.words.length;
+
+    /* --- reading: light the next word, then wait --- */
+    function readNext() {
+      clearTimeout(st.timer);
+      if (!st.reading) return;
+      if (fullyRead()) { st.reading = false; afterRead(); updateButtons(); return; }
+      const w = st.words[st.word++];
+      w.classList.add("is-lit");
+      const per = SPEEDS[st.speed];
+      st.timer = setTimeout(readNext, /[.!?:]$/.test(w.textContent) ? per * STOP_PAUSE : per);
+    }
+    function startReading() {
+      clearTimeout(st.timer);
+      st.reading = true;
+      if (reduce.matches) {
+        // no word animation: show it all, and give the time it would take to read
+        const time = st.words.length * SPEEDS[st.speed];
+        lightAll();
+        st.timer = setTimeout(() => { st.reading = false; afterRead(); updateButtons(); }, st.playing ? time : 0);
+      } else {
+        readNext();
+      }
+      updateButtons();
+    }
+    function afterRead() {
+      if (!st.playing) return;
+      if (st.step >= last) { setPlaying(false); return; }
+      st.timer = setTimeout(() => travelTo(st.step + 1, true), NEXT_WAIT_MS);
     }
 
     /* --- moving through the steps --- */
-    function arrive(i) {
+    // the big label shows where the packet is going
+    function setNow(i) {
+      nowCount.textContent = "Step " + (i + 1) + " of " + NODES.length + ": ";
+      nowName.textContent = NODES[i].name;
+      nowName.className = "lf-now-name" + (NODES[i].mono ? " mono" : "");
+    }
+    function arrive(i, read) {
       cancelAnimationFrame(st.raf);
       st.traveling = false;
       st.target = null;
       packet.hidden = true;
       st.step = i;
-      nowCount.textContent = "Step " + (i + 1) + " of " + NODES.length + ": ";
-      nowName.textContent = NODES[i].name;
-      nowName.className = "lf-now-name" + (NODES[i].mono ? " mono" : "");
+      setNow(i);
       nodeEls.forEach((n, k) => {
         n.li.classList.toggle("is-done", k < i);
         n.li.classList.toggle("is-active", k === i);
@@ -419,25 +499,29 @@
       r.icon.className = "lf-icon" + (i === last ? " " + st.data.verdict : "");
       r.icon.replaceChildren(icon(i === last ? v.icon : NODES[last].icon));
       renderPanel();
-      placePanel();
+      nodeEls[i].li.append(panel);   // open the box
       layoutLines();
-      if (st.userDriven && !wide.matches) {
-        panel.scrollIntoView({ block: "nearest", behavior: reduce.matches ? "auto" : "smooth" });
+      if (st.userDriven) {
+        nodeEls[i].li.scrollIntoView({ block: "nearest", behavior: reduce.matches ? "auto" : "smooth" });
       }
+      if (read) startReading();
       updateButtons();
     }
 
-    function travelTo(next, done) {
-      if (next > last) return;
-      if (reduce.matches) { arrive(next); if (done) done(); return; }
+    function travelTo(next, read) {
+      if (next < 0 || next > last) return;
+      clearTimeout(st.timer);
+      st.reading = false;
       const from = st.step;
-      // on phones the panel closes first, so the next box moves up before the packet leaves
-      if (!wide.matches) { panel.remove(); layoutLines(); }
+      panel.remove();               // close the box the packet leaves
+      layoutLines();
+      if (reduce.matches || from === next) { arrive(next, read); return; }
       const a = center(from), b = center(next);
       nodeEls[from].li.classList.remove("is-active");
-      nodeEls[from].li.classList.add("is-done");
+      if (next > from) nodeEls[from].li.classList.add("is-done");
       st.traveling = true;
       st.target = next;
+      setNow(next);
       packet.hidden = false;
       const t0 = performance.now();
       const step = (now) => {
@@ -445,65 +529,72 @@
         const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
         packet.style.transform = "translate(" + (a.x + (b.x - a.x) * e) + "px," + (a.y + (b.y - a.y) * e) + "px)";
         if (t < 1) st.raf = requestAnimationFrame(step);
-        else { arrive(next); if (done) done(); }
+        else arrive(next, read);
       };
       st.raf = requestAnimationFrame(step);
       updateButtons();
     }
 
-    function schedule(delay) {
-      clearTimeout(st.timer);
-      if (!st.playing) return;
-      if (st.step >= last) { setPlaying(false); return; }
-      st.timer = setTimeout(() => travelTo(st.step + 1, () => schedule(DWELL_MS)), delay);
+    // jump to a step (a click on a box, Next, Previous) and read its text
+    function goTo(i, userAction) {
+      if (!st.data || i < 0 || i > last) return;
+      if (userAction) st.userDriven = true;
+      if (st.traveling) { cancelAnimationFrame(st.raf); arrive(st.target, false); }
+      travelTo(i, true);
     }
     function setPlaying(on) {
       st.playing = on;
       if (!on) clearTimeout(st.timer);
       updateButtons();
     }
-    function stopAll() {
+    function pause() {
       setPlaying(false);
-      if (st.traveling) arrive(st.target);
+      st.reading = false;
+      clearTimeout(st.timer);
+      if (st.traveling) { cancelAnimationFrame(st.raf); arrive(st.target, false); }
+      updateButtons();
+    }
+    function start() {
+      st.userDriven = true;
+      setPlaying(true);
+      if (st.traveling) return;                           // already on its way
+      if (st.step >= last && fullyRead()) { travelTo(0, true); return; } // finished: start again
+      if (fullyRead()) afterRead();                        // this step is read: move on
+      else startReading();                                 // carry on reading where it stopped
     }
     function updateButtons() {
-      playBtn.replaceChildren(icon(st.playing ? "pause" : "play"), st.playing ? "Pause" : "Play");
+      const label = st.playing ? "Pause"
+        : st.step === 0 && st.word === 0 ? "Start"
+        : st.step >= last && fullyRead() && !st.traveling ? "Start again"
+        : "Continue";
+      playBtn.replaceChildren(icon(st.playing ? "pause" : "play"), label);
       playBtn.setAttribute("aria-pressed", String(st.playing));
-      nextBtn.disabled = !st.data || (st.step >= last && !st.traveling);
+      playBtn.disabled = !st.data;
+      const target = st.traveling ? st.target : st.step;
+      prevBtn.disabled = !st.data || target <= 0;
+      nextBtn.disabled = !st.data || target >= last;
+      restartBtn.disabled = !st.data;
     }
 
-    playBtn.addEventListener("click", () => {
+    playBtn.addEventListener("click", () => { if (!st.data) return; if (st.playing) pause(); else start(); });
+    nextBtn.addEventListener("click", () => goTo((st.traveling ? st.target : st.step) + 1, true));
+    prevBtn.addEventListener("click", () => goTo((st.traveling ? st.target : st.step) - 1, true));
+    restartBtn.addEventListener("click", () => {
       if (!st.data) return;
       st.userDriven = true;
-      if (st.playing) { setPlaying(false); return; }
-      if (st.step >= last && !st.traveling) arrive(0);
       setPlaying(true);
-      if (!st.traveling) schedule(st.step === 0 ? 400 : 0);
-    });
-    nextBtn.addEventListener("click", () => {
-      st.userDriven = true;
-      setPlaying(false);
-      if (st.traveling) arrive(st.target);
-      else if (st.step < last) travelTo(st.step + 1);
-    });
-    replayBtn.addEventListener("click", () => {
-      if (!st.data) return;
-      st.userDriven = true;
-      stopAll();
-      arrive(0);
-      setPlaying(true);
-      schedule(900);
+      goTo(0, true);
     });
 
     /* --- data: live API answer, or the saved sample --- */
-    function useData(data, meta, autoplay) {
-      stopAll();
+    function useData(data, meta, autoStart) {
+      pause();
       st.data = data;
       st.meta = meta;
       packetTag.textContent = data.host.length > 28 ? data.host.slice(0, 27) + "…" : data.host;
       exButtons.forEach((b, k) => b.setAttribute("aria-pressed", String(EXAMPLES[k].url === data.url)));
-      arrive(0);
-      if (autoplay && !reduce.matches) { setPlaying(true); schedule(900); }
+      arrive(0, false);
+      if (autoStart) { setPlaying(true); startReading(); }
     }
 
     function setStatus(text) { status.textContent = text; }
@@ -552,11 +643,11 @@
       }
     }
 
-    /* --- start: the first example's saved answer, paused on step 1 --- */
+    /* --- start: the first example's saved answer, waiting on step 1 for Start --- */
     const first = samples[EXAMPLES[0].url];
     if (first) {
       useData(first, { live: false }, false);
-      setStatus(apiBase ? "Press Play, or pick an example to ask the live API." : "Offline copy: saved answers from the real API. Press Play.");
+      setStatus(apiBase ? "Press Start, or pick an example to ask the live API." : "Offline copy: saved answers from the real API. Press Start.");
     }
     updateButtons();
   }

@@ -12,3 +12,7 @@ __pycache__/
 # pytest cache
 .pytest_cache/
 .venv/
+
+# Created by skill installs (not part of the project)
+.agents/
+skills-lock.json

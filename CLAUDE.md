@@ -114,13 +114,17 @@ characters) wide.
 3. **How it works** (linked in the header): an animated, interactive flow (`docs/flow.js`,
    `docs/flow.css`, plain JS/CSS). 8 boxes joined by lines (browser/extension → script.js → API on
    Render → main.py → rules.py → features.py → model → result); a glowing dot with the hostname
-   travels between them. The active box gets a thick border and a bigger bold icon and title, the
-   others fade to 40%, done steps get a check mark, and a big "Step 5 of 8: rules.py" label sits
-   above. The panel explains each step in very simple English (what it does, like in real life,
-   what it found for this URL) with the real API data. Each step stays about 3 seconds. 3 examples
+   travels between them (label under the dot). Guided reading mode: Start moves the dot to a box;
+   only that box is highlighted (thick border, bigger bold icon and title; others fade to 40%,
+   done steps get a check mark; a big "Step 5 of 8: rules.py" label above). The box opens and its
+   text appears under it, lighting up word by word (dim grey to white, ~300 ms a word, a pause
+   after full stops); when it is all lit, wait 1.5 s, close the box, travel on. The text has 3
+   parts in very simple English (what it does, like in real life, what it found for this URL)
+   with the real API data. Controls: Start/Pause, Next step, Previous, Restart, speed Slow /
+   Normal / Fast; clicking a box jumps there and reads it. 3 examples
    (phishing, safe by list, suspicious) and a box for any URL; live API first, saved answers from
-   `docs/flow-samples.js` if it is asleep. Play / Pause / Next step / Replay; no movement with
-   prefers-reduced-motion. `docs/flow.html` is the offline single-file copy. After changing
+   `docs/flow-samples.js` if it is asleep. With prefers-reduced-motion: no moving dot and no word
+   animation, all text shown at once. `docs/flow.html` is the offline single-file copy. After changing
    flow.js, flow.css, the model or the rules, run `app/.venv/bin/python tools/build_flow.py`
    (a test fails if the files are out of date). Details in `FLOW.md`.
 4. **Footer**: author (Muhammad Rehan), GitHub link and the dataset credit

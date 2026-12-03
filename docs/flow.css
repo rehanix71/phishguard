@@ -56,16 +56,14 @@
 .lf-now-name.mono { font-family: var(--mono); font-size: 0.85em; letter-spacing: 0; }
 @media (max-width: 520px) { .lf-now { font-size: var(--fs-lg); } }
 
-/* ---------- Stage: diagram + panel ---------- */
-.lf-stage { display: grid; gap: var(--s-6); }
-/* two columns from tablet width: diagram left, step panel right */
-@media (min-width: 768px) {
-  .lf-stage { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); align-items: start; }
-  .lf-side { position: sticky; top: 88px; }
-}
+/* ---------- Speed: Slow / Normal / Fast ---------- */
+.lf-speed { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+.lf-speed-btn { border: 0; padding: 6px var(--s-3); border-radius: 6px; }
+.lf-speed-btn[aria-pressed="true"] { background: var(--surface); box-shadow: inset 0 0 0 1px var(--muted); }
 
-/* the diagram: boxes in three zones, lines drawn in an SVG behind them */
-.lf-diagram { position: relative; }
+/* ---------- The diagram: one column, the explanation opens under the active box ----------
+   boxes in three zones, lines drawn in an SVG behind them */
+.lf-diagram { position: relative; max-width: 860px; margin: 0 auto; }
 .lf-lines { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
 .lf-lines line { stroke: var(--border); stroke-width: 2; }
 .lf-lines line.is-done { stroke: var(--muted); }
@@ -123,10 +121,10 @@
 .lf-node.is-active .lf-icon.suspicious { background: transparent; color: var(--warning); border-color: var(--warning); }
 .lf-node.is-active .lf-icon.likely_phishing { background: transparent; color: var(--danger); border-color: var(--danger); }
 
-/* the packet: a small glowing dot with the hostname */
+/* the packet: a small glowing dot, with the hostname under it */
 .lf-packet { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
 .lf-packet[hidden] { display: none; }
-.lf-packet-in { display: flex; align-items: center; gap: var(--s-2); transform: translate(-6px, -50%); }
+.lf-packet-in { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); transform: translate(-50%, -6px); }
 .lf-dot {
   width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--text);
   box-shadow: 0 0 0 4px var(--focus-soft), 0 0 14px 2px var(--focus-soft);
@@ -136,11 +134,17 @@
   background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px var(--s-2);
 }
 
-/* ---------- Panel ---------- */
-.lf-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-5); }
+/* ---------- The explanation, under the active box (right of the line) ---------- */
+.lf-panel {
+  position: relative; z-index: 2; margin: var(--s-3) 0 0 calc(var(--lf-pad) + var(--lf-icon) + var(--s-2));
+  padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  animation: lf-open 0.3s ease-out;
+}
 .lf-zone-api .lf-panel { background: var(--bg); }
-/* on phones the panel opens under the active box, right of the line */
-.lf-node .lf-panel { margin: var(--s-3) 0 0 calc(var(--lf-pad) + var(--lf-icon) + var(--s-2)); padding: var(--s-4); position: relative; z-index: 2; }
+@keyframes lf-open { from { opacity: 0; transform: translateY(-4px); } }
+/* words start dim grey and turn full white one by one, like reading */
+.lf-w { color: var(--muted); transition: color 0.2s; }
+.lf-w.is-lit { color: var(--text); }
 .lf-panel h3 { font-family: var(--font-head); font-size: var(--fs-lg); margin: 0 0 var(--s-4); }
 /* the 3 parts: what it does, like in real life, what it found */
 .lf-part + .lf-part { margin-top: var(--s-4); }
@@ -164,21 +168,16 @@
 .lf-verdict.suspicious { color: var(--warning); }
 .lf-verdict.likely_phishing { color: var(--danger); }
 
-/* laptops: a wider diagram, examples on one line, the URL box and controls side by side */
+/* tablets and up: the data sits next to the 3 parts inside the open box */
+@media (min-width: 768px) {
+  .lf-panel { padding: var(--s-5); }
+  .lf-panel-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-6); align-items: start; }
+  .lf-data { margin: 0; padding: 0 0 0 var(--s-5); border-top: 0; border-left: 1px solid var(--border); }
+}
+/* laptops: examples on one line, the URL box and controls side by side */
 @media (min-width: 1200px) {
-  .lf-stage { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: var(--s-7); }
   .lf-top { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .lf-examples, .lf-status { flex-basis: 100%; }
-  .lf-panel { padding: var(--s-6); }
-}
-
-/* wide screens: the data sits next to the 3 parts instead of under them */
-@media (min-width: 1440px) {
-  .lf-side .lf-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s-7); align-items: start; }
-  .lf-side .lf-panel h3 { grid-column: 1 / -1; }
-  .lf-side .lf-part { grid-column: 1; }
-  .lf-side .lf-part + .lf-part { margin-top: var(--s-4); }
-  .lf-side .lf-data { grid-column: 2; grid-row: 2 / span 3; margin: 0; padding: 0 0 0 var(--s-6); border-top: 0; border-left: 1px solid var(--border); }
 }
 
 @media (max-width: 520px) {

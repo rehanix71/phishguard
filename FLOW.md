@@ -12,14 +12,19 @@ project gets online. GitHub shows the diagrams directly. In VS Code, install the
 ## The animated flow on the site
 
 The "How it works" section of the website shows the request flow (diagram 1 below) as an
-animation. A small glowing dot carrying the hostname moves along the lines from box to box. When it
-reaches a box, that box gets a thick border, a bigger bold icon and title, and full-brightness text;
-all other boxes fade to 40%, and finished steps get a check mark. A big label above the diagram
-says where you are, e.g. "Step 5 of 8: rules.py".
+guided reading mode. Press **Start**: a small glowing dot, with the hostname under it, moves along
+the line to the first box. That box is highlighted (thick border, bigger bold icon and title) and
+all other boxes fade to 40%; finished steps get a check mark. A big label above the diagram says
+where the dot is going, e.g. "Step 5 of 8: rules.py".
 
-The panel explains each step in very simple English, in 3 parts: **what it does**, **like in real
-life** (an everyday comparison) and **what it found** for this URL (real data). The raw data is
-shown under them (next to them on wide screens).
+The box opens and its explanation appears right under it. The words start dim grey and turn full
+white one by one, like reading a book: about 300 ms a word (about 200 words a minute), with a short
+pause after a full stop. When all the text is lit, it waits 1.5 seconds, the box closes and the dot
+travels to the next box. This repeats until the result is shown.
+
+The explanation has 3 parts in very simple English: **what it does**, **like in real life** (an
+everyday comparison) and **what it found** for this URL (real data). The raw data sits next to them
+(under them on phones).
 
 | Box | Like in real life | What it found (real data) |
 |---|---|---|
@@ -36,14 +41,15 @@ shown under them (next to them on wide screens).
   by the list) and `secure-account-update.com` (suspicious, 40%). There is also a box for any URL.
 - **Data:** the flow asks the live API. If the API is asleep or offline (an example waits 12
   seconds, any other URL up to 90), the examples use saved answers from `docs/flow-samples.js`.
-- **Controls:** Play, Pause, Next step (one box at a time, good for a presentation) and Replay. You
-  can also click any box to jump to it. While playing, each step stays about 3 seconds and the dot
-  takes 1.2 seconds to move to the next box.
-- **Reduced motion:** if your system asks for less motion, the dot does not move and nothing plays
-  by itself; Next step shows each box straight away.
-- **Screen sizes:** on phones (below 768px) the boxes stay in one column and the panel opens under
-  the active box; from 768px the panel sits next to the diagram. The step label stays in view
-  while you scroll.
+- **Controls:** Start / Pause (then Continue, and Start again at the end), Next step, Previous,
+  Restart, and a reading speed: Slow (450 ms a word), Normal (300 ms) or Fast (180 ms). Clicking
+  any box jumps there and reads its text; Next step and Previous do the same. The dot takes 1.2
+  seconds to move between boxes.
+- **Reduced motion:** if your system asks for less motion, the dot does not move and there is no
+  word animation: each box opens with all its text shown at once. Start still moves on by itself,
+  after the time the text would take to read.
+- **Screen sizes:** the same on every screen: one column of boxes (up to 860px wide), and the
+  explanation opens under the active box. The step label stays in view while you scroll.
 - **Offline copy:** `docs/flow.html` is one file with everything inside (fonts, styles, script,
   saved answers). Double-click it, no internet needed.
 

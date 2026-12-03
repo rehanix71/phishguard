@@ -16,9 +16,10 @@ likely phishing, how sure it is, and why.
 </p>
 
 ## How it works
-- On the site, **How it works** is an animated flow: a dot carrying the URL moves from box to box
-  (browser → script.js → API → main.py → rules.py → features.py → model → result), and a panel shows
-  the real data at each step. Play, Pause, Next step and Replay let you go one step at a time.
+- On the site, **How it works** is a guided reading mode: press Start and a dot carrying the URL
+  moves from box to box (browser → script.js → API → main.py → rules.py → features.py → model →
+  result). Each box opens and its simple explanation lights up word by word, with the real data for
+  that URL. Start/Pause, Next step, Previous, Restart and a reading speed (Slow / Normal / Fast).
 - **[docs/flow.html](docs/flow.html)** is the same flow as one file that works offline: download it
   and double-click. It uses saved answers from the real API.
 - Diagrams of the request, training and deploy flows, with the file behind every step:
