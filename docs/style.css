@@ -31,6 +31,10 @@
   --danger: #EF4444;
   --safe-fill: #22C55E;
   --danger-fill: #EF4444;
+  /* reading guide: the one accent, used only in the How it works reading mode (flow.css).
+     current word #FACC15 on its marker 8.2 : 1 or more; border and dot on the page 12.3 : 1 */
+  --guide: #FACC15;
+  --guide-mark: rgba(250, 204, 21, 0.18);
 
   --font-head: "Plus Jakarta Sans", system-ui, sans-serif;
   --font: "Inter", system-ui, sans-serif;
@@ -69,6 +73,9 @@
   --safe: #166534;             /* darker shades: readable as text on white */
   --warning: #92400E;
   --danger: #B91C1C;
+  /* darker amber as text on white: current word on its marker 5.4 : 1 or more; border and dot 6.2 : 1 */
+  --guide: #854D0E;
+  --guide-mark: rgba(250, 204, 21, 0.40);
 }
 
 /* ---------- 2) Base ---------- */

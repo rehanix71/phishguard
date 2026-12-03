@@ -58,11 +58,13 @@ Maybe later: history, share.
 Apply these to all work on the site.
 
 ### Style: minimalism
-- Lots of white space, monochrome (black, white, greys), clean typography. No accent colour.
+- Lots of white space, monochrome (black, white, greys), clean typography. No accent colour
+  (except the reading-guide accent in the How it works flow).
 - Few borders and no heavy shadows or gradients. Let spacing and type create the structure.
 
 ### Colours: Monochrome
-Black, white and greys only. **No accent colour.** Colour is used only for verdicts.
+Black, white and greys only. **No accent colour.** Colour is used only for verdicts, with one
+exception: the reading-guide accent in the How it works flow (below).
 Dark mode is the default; keep the light/dark toggle. Every colour is a CSS variable on `:root`
 (dark) and `:root[data-theme="light"]`. All text must be at least 4.5 : 1.
 
@@ -88,6 +90,18 @@ so verdict text and icons use the darker shades. Lowest text contrast: dark phis
 light phishing on cards 5.9, buttons 19.9.
 
 A verdict never relies on colour alone: always show an icon and a text label next to it.
+
+**Reading-guide accent** (the one exception, only in the How it works reading mode, `flow.css`):
+tokens `--guide` and `--guide-mark` in `style.css`. Used for the current word (accent text on a
+soft highlighter marker), the active box's border and the moving dot. Nowhere else on the site,
+and never for verdicts.
+
+| Token | Dark | Light | Contrast |
+|---|---|---|---|
+| guide (current word, active border, dot) | `#FACC15` | `#854D0E` | word on marker: dark 8.2, light 5.4 : 1; border/dot on page: dark 12.3, light 6.2 : 1 |
+| guide-mark (highlighter behind the current word) | `#FACC15` at 18% | `#FACC15` at 40% | decorative |
+
+Words already read use `text`, words not read yet use `muted`.
 
 ### Typography
 - **Plus Jakarta Sans** (geometric, weight 600) for headings, the logo and the verdict.
@@ -117,11 +131,11 @@ characters) wide.
    travels between them (label under the dot). Guided reading mode: Start moves the dot to a box;
    only that box is highlighted (thick border, bigger bold icon and title; others fade to 40%,
    done steps get a check mark; a big "Step 5 of 8: rules.py" label above). The box opens and its
-   text appears under it, lighting up word by word (dim grey to white, ~300 ms a word, a pause
+   text appears under it, lighting up word by word (dim grey to white, 180 ms a word at Normal, a pause
    after full stops); when it is all lit, wait 1.5 s, close the box, travel on. The text has 3
    parts in very simple English (what it does, like in real life, what it found for this URL)
-   with the real API data. Controls: Start/Pause, Next step, Previous, Restart, speed Slow /
-   Normal / Fast; clicking a box jumps there and reads it. 3 examples
+   with the real API data. Controls: Start/Pause, Next step, Previous, Restart, speed Slow (300 ms) /
+   Normal (180 ms, default) / Fast (110 ms) / Very fast (70 ms); clicking a box jumps there and reads it. 3 examples
    (phishing, safe by list, suspicious) and a box for any URL; live API first, saved answers from
    `docs/flow-samples.js` if it is asleep. With prefers-reduced-motion: no moving dot and no word
    animation, all text shown at once. `docs/flow.html` is the offline single-file copy. After changing

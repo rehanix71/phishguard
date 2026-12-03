@@ -110,7 +110,8 @@
 .lf-node, .lf-panel { scroll-margin-top: calc(var(--lf-sticky-top) + 64px); }
 
 /* the active step: thick border (a ring, so the box keeps its size), bigger bold icon and title */
-.lf-node.is-active .lf-node-btn { border-color: var(--text); box-shadow: 0 0 0 2px var(--text); }
+/* the active box and the dot share the reading-guide accent, so the eye follows one colour */
+.lf-node.is-active .lf-node-btn { border-color: var(--guide); box-shadow: 0 0 0 2px var(--guide); }
 .lf-node.is-active .lf-name { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
 .lf-node.is-active .lf-name.mono { font-size: var(--fs-md); }
 .lf-node.is-active .lf-cap { color: var(--text); }
@@ -126,8 +127,8 @@
 .lf-packet[hidden] { display: none; }
 .lf-packet-in { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); transform: translate(-50%, -6px); }
 .lf-dot {
-  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--text);
-  box-shadow: 0 0 0 4px var(--focus-soft), 0 0 14px 2px var(--focus-soft);
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--guide);
+  box-shadow: 0 0 0 4px var(--guide-mark), 0 0 14px 2px var(--guide-mark);
 }
 .lf-tag {
   font-size: 0.75rem; color: var(--text); white-space: nowrap;
@@ -143,8 +144,13 @@
 .lf-zone-api .lf-panel { background: var(--bg); }
 @keyframes lf-open { from { opacity: 0; transform: translateY(-4px); } }
 /* words start dim grey and turn full white one by one, like reading */
-.lf-w { color: var(--muted); transition: color 0.2s; }
+/* reading position: not read yet = dim grey, read = full text colour,
+   the current word = accent with a soft highlighter marker behind it
+   (box-shadow instead of padding, so the line never reflows as the marker moves) */
+.lf-w { color: var(--muted); border-radius: 3px; transition: color 0.2s, background-color 0.2s, box-shadow 0.2s; }
 .lf-w.is-lit { color: var(--text); }
+/* no transition into the current word: at Fast and Very fast a word lasts less than a fade */
+.lf-w.is-current { color: var(--guide); background: var(--guide-mark); box-shadow: 0 0 0 2px var(--guide-mark); transition: none; }
 .lf-panel h3 { font-family: var(--font-head); font-size: var(--fs-lg); margin: 0 0 var(--s-4); }
 /* the 3 parts: what it does, like in real life, what it found */
 .lf-part + .lf-part { margin-top: var(--s-4); }

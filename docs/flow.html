@@ -37,6 +37,10 @@
   --danger: #EF4444;
   --safe-fill: #22C55E;
   --danger-fill: #EF4444;
+  /* reading guide: the one accent, used only in the How it works reading mode (flow.css).
+     current word #FACC15 on its marker 8.2 : 1 or more; border and dot on the page 12.3 : 1 */
+  --guide: #FACC15;
+  --guide-mark: rgba(250, 204, 21, 0.18);
 
   --font-head: "Plus Jakarta Sans", system-ui, sans-serif;
   --font: "Inter", system-ui, sans-serif;
@@ -75,6 +79,9 @@
   --safe: #166534;             /* darker shades: readable as text on white */
   --warning: #92400E;
   --danger: #B91C1C;
+  /* darker amber as text on white: current word on its marker 5.4 : 1 or more; border and dot 6.2 : 1 */
+  --guide: #854D0E;
+  --guide-mark: rgba(250, 204, 21, 0.40);
 }
 
 
@@ -208,7 +215,8 @@ a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(-
 .lf-node, .lf-panel { scroll-margin-top: calc(var(--lf-sticky-top) + 64px); }
 
 /* the active step: thick border (a ring, so the box keeps its size), bigger bold icon and title */
-.lf-node.is-active .lf-node-btn { border-color: var(--text); box-shadow: 0 0 0 2px var(--text); }
+/* the active box and the dot share the reading-guide accent, so the eye follows one colour */
+.lf-node.is-active .lf-node-btn { border-color: var(--guide); box-shadow: 0 0 0 2px var(--guide); }
 .lf-node.is-active .lf-name { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
 .lf-node.is-active .lf-name.mono { font-size: var(--fs-md); }
 .lf-node.is-active .lf-cap { color: var(--text); }
@@ -224,8 +232,8 @@ a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(-
 .lf-packet[hidden] { display: none; }
 .lf-packet-in { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); transform: translate(-50%, -6px); }
 .lf-dot {
-  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--text);
-  box-shadow: 0 0 0 4px var(--focus-soft), 0 0 14px 2px var(--focus-soft);
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: var(--guide);
+  box-shadow: 0 0 0 4px var(--guide-mark), 0 0 14px 2px var(--guide-mark);
 }
 .lf-tag {
   font-size: 0.75rem; color: var(--text); white-space: nowrap;
@@ -241,8 +249,13 @@ a { color: var(--text); text-underline-offset: 3px; text-decoration-color: var(-
 .lf-zone-api .lf-panel { background: var(--bg); }
 @keyframes lf-open { from { opacity: 0; transform: translateY(-4px); } }
 /* words start dim grey and turn full white one by one, like reading */
-.lf-w { color: var(--muted); transition: color 0.2s; }
+/* reading position: not read yet = dim grey, read = full text colour,
+   the current word = accent with a soft highlighter marker behind it
+   (box-shadow instead of padding, so the line never reflows as the marker moves) */
+.lf-w { color: var(--muted); border-radius: 3px; transition: color 0.2s, background-color 0.2s, box-shadow 0.2s; }
 .lf-w.is-lit { color: var(--text); }
+/* no transition into the current word: at Fast and Very fast a word lasts less than a fade */
+.lf-w.is-current { color: var(--guide); background: var(--guide-mark); box-shadow: 0 0 0 2px var(--guide-mark); transition: none; }
 .lf-panel h3 { font-family: var(--font-head); font-size: var(--fs-lg); margin: 0 0 var(--s-4); }
 /* the 3 parts: what it does, like in real life, what it found */
 .lf-part + .lf-part { margin-top: var(--s-4); }
@@ -1014,11 +1027,13 @@ window.LURELENS_FLOW_SAMPLES = {
 
   /* ---------- The component: a guided reading mode ----------
      Start: the packet goes to a box, the box opens and its text lights up word by word
-     (dim grey -> full white, about 300 ms a word, a short pause after a full stop).
+     (dim grey -> full white, 180 ms a word at Normal, a short pause after a full stop).
      When the text is fully lit, wait 1.5 s, close the box and travel to the next one.
      Reduced motion: no moving packet and no word animation; the text shows at once. */
-  const SPEEDS = { slow: 450, normal: 300, fast: 180 };   // ms per word (normal is about 200 words a minute)
-  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one
+  // ms per word; Normal (the default) is about 330 words a minute
+  const SPEEDS = { slow: 300, normal: 180, fast: 110, veryfast: 70 };
+  const SPEED_LABELS = { slow: "Slow", normal: "Normal", fast: "Fast", veryfast: "Very fast" };
+  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one (scales with the speed)
   const NEXT_WAIT_MS = 1500; // all text lit -> wait, then move on
 
   function mount(root, opts) {
@@ -1087,12 +1102,12 @@ window.LURELENS_FLOW_SAMPLES = {
     const restartBtn = button("", "rotate-ccw", "Restart");
     controls.append(playBtn, prevBtn, nextBtn, restartBtn);
 
-    // speed: Slow / Normal / Fast
+    // speed: Slow / Normal / Fast / Very fast
     const speedGroup = el("div", "lf-speed");
     speedGroup.setAttribute("role", "group");
     speedGroup.setAttribute("aria-label", "Reading speed");
     const speedBtns = Object.keys(SPEEDS).map((key) => {
-      const b = button("lf-speed-btn", null, key[0].toUpperCase() + key.slice(1));
+      const b = button("lf-speed-btn", null, SPEED_LABELS[key]);
       b.setAttribute("aria-pressed", String(key === st.speed));
       b.addEventListener("click", () => {
         st.speed = key;
@@ -1230,8 +1245,14 @@ window.LURELENS_FLOW_SAMPLES = {
       if (reduce.matches) lightAll();
     }
     function lightAll() {
-      st.words.forEach((w) => w.classList.add("is-lit"));
+      st.words.forEach((w) => { w.classList.add("is-lit"); w.classList.remove("is-current"); });
       st.word = st.words.length;
+    }
+    // the current word gets the highlighter marker; it moves on with every word
+    function markCurrent(w) {
+      const prev = panel.querySelector(".lf-w.is-current");
+      if (prev) prev.classList.remove("is-current");
+      if (w) w.classList.add("is-current");
     }
     const fullyRead = () => st.word >= st.words.length;
 
@@ -1239,9 +1260,10 @@ window.LURELENS_FLOW_SAMPLES = {
     function readNext() {
       clearTimeout(st.timer);
       if (!st.reading) return;
-      if (fullyRead()) { st.reading = false; afterRead(); updateButtons(); return; }
+      if (fullyRead()) { markCurrent(null); st.reading = false; afterRead(); updateButtons(); return; }
       const w = st.words[st.word++];
       w.classList.add("is-lit");
+      markCurrent(w);
       const per = SPEEDS[st.speed];
       st.timer = setTimeout(readNext, /[.!?:]$/.test(w.textContent) ? per * STOP_PAUSE : per);
     }

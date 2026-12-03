@@ -18,8 +18,11 @@ all other boxes fade to 40%; finished steps get a check mark. A big label above 
 where the dot is going, e.g. "Step 5 of 8: rules.py".
 
 The box opens and its explanation appears right under it. The words start dim grey and turn full
-white one by one, like reading a book: about 300 ms a word (about 200 words a minute), with a short
-pause after a full stop. When all the text is lit, it waits 1.5 seconds, the box closes and the dot
+white (black in light mode) one by one, like reading a book. The current word is shown in an amber
+accent with a soft highlighter marker behind it, and the active box's border and the moving dot use
+the same accent, so the eye follows one colour. This accent (`--guide`, `--guide-mark` in
+`style.css`) is used only here, never for verdicts. Speed: 180 ms a word at the default Normal
+speed (about 330 words a minute), with a short pause after a full stop. When all the text is lit, it waits 1.5 seconds, the box closes and the dot
 travels to the next box. This repeats until the result is shown.
 
 The explanation has 3 parts in very simple English: **what it does**, **like in real life** (an
@@ -42,8 +45,9 @@ everyday comparison) and **what it found** for this URL (real data). The raw dat
 - **Data:** the flow asks the live API. If the API is asleep or offline (an example waits 12
   seconds, any other URL up to 90), the examples use saved answers from `docs/flow-samples.js`.
 - **Controls:** Start / Pause (then Continue, and Start again at the end), Next step, Previous,
-  Restart, and a reading speed: Slow (450 ms a word), Normal (300 ms) or Fast (180 ms). Clicking
-  any box jumps there and reads its text; Next step and Previous do the same. The dot takes 1.2
+  Restart, and a reading speed: Slow (300 ms a word), Normal (180 ms, the default), Fast (110 ms)
+  or Very fast (70 ms). The pause after a full stop is 1.6 word-times, so it scales with the
+  speed. Clicking any box jumps there and reads its text; Next step and Previous do the same. The dot takes 1.2
   seconds to move between boxes.
 - **Reduced motion:** if your system asks for less motion, the dot does not move and there is no
   word animation: each box opens with all its text shown at once. Start still moves on by itself,

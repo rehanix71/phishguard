@@ -224,11 +224,13 @@
 
   /* ---------- The component: a guided reading mode ----------
      Start: the packet goes to a box, the box opens and its text lights up word by word
-     (dim grey -> full white, about 300 ms a word, a short pause after a full stop).
+     (dim grey -> full white, 180 ms a word at Normal, a short pause after a full stop).
      When the text is fully lit, wait 1.5 s, close the box and travel to the next one.
      Reduced motion: no moving packet and no word animation; the text shows at once. */
-  const SPEEDS = { slow: 450, normal: 300, fast: 180 };   // ms per word (normal is about 200 words a minute)
-  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one
+  // ms per word; Normal (the default) is about 330 words a minute
+  const SPEEDS = { slow: 300, normal: 180, fast: 110, veryfast: 70 };
+  const SPEED_LABELS = { slow: "Slow", normal: "Normal", fast: "Fast", veryfast: "Very fast" };
+  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one (scales with the speed)
   const NEXT_WAIT_MS = 1500; // all text lit -> wait, then move on
 
   function mount(root, opts) {
@@ -297,12 +299,12 @@
     const restartBtn = button("", "rotate-ccw", "Restart");
     controls.append(playBtn, prevBtn, nextBtn, restartBtn);
 
-    // speed: Slow / Normal / Fast
+    // speed: Slow / Normal / Fast / Very fast
     const speedGroup = el("div", "lf-speed");
     speedGroup.setAttribute("role", "group");
     speedGroup.setAttribute("aria-label", "Reading speed");
     const speedBtns = Object.keys(SPEEDS).map((key) => {
-      const b = button("lf-speed-btn", null, key[0].toUpperCase() + key.slice(1));
+      const b = button("lf-speed-btn", null, SPEED_LABELS[key]);
       b.setAttribute("aria-pressed", String(key === st.speed));
       b.addEventListener("click", () => {
         st.speed = key;
@@ -440,8 +442,14 @@
       if (reduce.matches) lightAll();
     }
     function lightAll() {
-      st.words.forEach((w) => w.classList.add("is-lit"));
+      st.words.forEach((w) => { w.classList.add("is-lit"); w.classList.remove("is-current"); });
       st.word = st.words.length;
+    }
+    // the current word gets the highlighter marker; it moves on with every word
+    function markCurrent(w) {
+      const prev = panel.querySelector(".lf-w.is-current");
+      if (prev) prev.classList.remove("is-current");
+      if (w) w.classList.add("is-current");
     }
     const fullyRead = () => st.word >= st.words.length;
 
@@ -449,9 +457,10 @@
     function readNext() {
       clearTimeout(st.timer);
       if (!st.reading) return;
-      if (fullyRead()) { st.reading = false; afterRead(); updateButtons(); return; }
+      if (fullyRead()) { markCurrent(null); st.reading = false; afterRead(); updateButtons(); return; }
       const w = st.words[st.word++];
       w.classList.add("is-lit");
+      markCurrent(w);
       const per = SPEEDS[st.speed];
       st.timer = setTimeout(readNext, /[.!?:]$/.test(w.textContent) ? per * STOP_PAUSE : per);
     }
