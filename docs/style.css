@@ -95,7 +95,7 @@ a:hover { text-decoration-color: var(--text); }
 
 /* ---------- 3) Layout ---------- */
 .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 var(--s-4); }
-.section { padding: var(--s-9) 0 0; }
+.section { padding: var(--s-9) 0 0; scroll-margin-top: 72px; }
 .section-title { font-size: var(--fs-xl); text-align: center; margin-bottom: var(--s-7); }
 
 /* ---------- 4) Nav ---------- */
@@ -214,11 +214,43 @@ a:hover { text-decoration-color: var(--text); }
 .bar.down { right: 50%; background: var(--safe-fill); }
 .bar-value { font-family: var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
 
-/* ---------- 7) How it works ---------- */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-7); text-align: center; }
-.step .icon { color: var(--text); margin-bottom: var(--s-3); }
-.step h3 { font-size: var(--fs-md); margin-bottom: var(--s-2); }
-.step p { font-size: var(--fs-sm); margin: 0 auto; max-width: 26ch; }
+/* ---------- 7) How it works: flow diagram ----------
+   A vertical timeline: icon boxes joined by a line. Steps 3 to 7 run on the
+   API, so they sit together on a surface panel. */
+.section-lead { color: var(--muted); text-align: center; max-width: 48ch; margin: calc(-1 * var(--s-5)) auto var(--s-7); }
+.flow { max-width: 640px; margin: 0 auto; --flow-icon: 40px; --flow-pad: var(--s-4); }
+.flow-list { list-style: none; margin: 0; padding: 0; }
+.flow-step { position: relative; display: grid; grid-template-columns: var(--flow-icon) 1fr; gap: var(--s-4); padding-bottom: var(--s-5); }
+/* the line from this icon down to the next one */
+.flow-step::before { content: ""; position: absolute; left: calc(var(--flow-icon) / 2); top: var(--flow-icon); bottom: 0; width: 1px; background: var(--border); }
+.flow-last::before { display: none; }
+.flow-last { padding-bottom: 0; }
+.flow-icon {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: var(--flow-icon); height: var(--flow-icon); border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg); color: var(--text);
+}
+.flow-body h3 { display: flex; align-items: baseline; gap: var(--s-2); font-size: var(--fs-md); margin: var(--s-2) 0 var(--s-1); }
+.flow-num { font-size: var(--fs-xs); color: var(--muted); font-weight: 400; }
+.flow-files { font-size: var(--fs-xs); color: var(--muted); margin-bottom: var(--s-1); overflow-wrap: anywhere; }
+.flow-files .mono { color: var(--text); }
+.flow-body > p:last-child { font-size: var(--fs-sm); margin: 0; }
+
+.flow-group {
+  position: relative; margin: 0 calc(-1 * var(--flow-pad)); padding: var(--s-4) var(--flow-pad) 0;
+  background: var(--surface); border-radius: var(--radius);
+}
+/* keep the line running through the panel, also past its label */
+.flow-group::before { content: ""; position: absolute; left: calc(var(--flow-pad) + var(--flow-icon) / 2); top: 0; bottom: 0; width: 1px; background: var(--border); }
+.flow-group .flow-icon { background: var(--surface); }
+.flow-group-label {
+  position: relative; margin: 0 0 var(--s-4) calc(var(--flow-icon) + var(--s-4));
+  font-size: var(--fs-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em;
+}
+.flow-group-label .mono { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: var(--s-2); }
+.flow-more { text-align: center; font-size: var(--fs-sm); margin: var(--s-7) 0 0; }
+
+.nav-text { font-size: var(--fs-sm); margin-right: var(--s-2); }
 
 /* ---------- 8) Footer ---------- */
 .footer { margin-top: var(--s-9); border-top: 1px solid var(--border); padding: var(--s-6) 0; font-size: var(--fs-xs); }
@@ -235,7 +267,8 @@ a:hover { text-decoration-color: var(--text); }
   .checker-input { flex-basis: 100%; }
   .checker-row .btn { width: 100%; }
   .result { padding: var(--s-5) var(--s-4); }
-  .steps { grid-template-columns: 1fr; gap: var(--s-6); }
+  .flow-group-label .mono { display: block; margin: var(--s-1) 0 0; }
+  .flow { --flow-pad: var(--s-2); }
   .bar-row { grid-template-columns: 1fr 3.5rem; row-gap: var(--s-1); }
   .bar-label { grid-column: 1 / -1; }
   .footer-inner > a { margin-left: 0; }

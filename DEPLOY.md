@@ -48,6 +48,26 @@ If Render shows a different address at the top of the service page (for example
 - Every push to `main` that changes something in `app/` deploys the API again. Changes only in
   `docs/` do not rebuild the API.
 
+### A4. Keep it awake with a free ping (optional)
+cron-job.org (free) can call `/health` every 10 minutes, so the API never sleeps and the first check
+is fast.
+
+1. Open https://console.cron-job.org/signup, create a free account and confirm your email.
+2. In the console click **Create cronjob**.
+3. Fill in:
+   - **Title:** `LureLens keep-awake`
+   - **URL:** `https://lurelens-api.onrender.com/health`
+   - **Execution schedule:** **Every 10 minutes**
+   - Leave the job **enabled**. Under notifications, turn on "when the cronjob fails" if you want an
+     email when the API is down.
+4. Click **Create** (or **Save**).
+5. Open the job and click **Test run**: it should show status `200` and `{"status":"ok"}`. The
+   **History** tab lists every ping.
+
+If the API was asleep, the first ping can time out (waking takes about a minute); the next ones are
+quick. Note: awake all month is about 744 hours (31 days), just inside Render's 750 free hours,
+so this works for one free service only.
+
 ## Part B: Website on Vercel
 
 ### B1. Import the GitHub repo (browser, once)

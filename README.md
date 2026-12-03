@@ -1,14 +1,24 @@
 # LureLens
 
+[![tests](https://github.com/rehanix71/phishguard/actions/workflows/tests.yml/badge.svg)](https://github.com/rehanix71/phishguard/actions/workflows/tests.yml)
+
 A phishing URL checker. Paste a link and LureLens tells you whether it looks safe, suspicious or
 likely phishing, how sure it is, and why.
 
 **Author:** Muhammad Rehan
 
 **Live:** https://checklure.vercel.app · **API:** https://lurelens-api.onrender.com
-([interactive docs](https://lurelens-api.onrender.com/docs))
+([interactive docs](https://lurelens-api.onrender.com/docs)) · **Chrome extension:** [`extension/`](#browser-extension)
+
+<p>
+  <img src="docs/screenshots/site.png" alt="LureLens website: a phishing link checked, with verdict, reasons and warnings" width="640">
+  <img src="docs/screenshots/extension-popup.png" alt="LureLens Chrome extension popup checking a right-clicked link" width="240">
+</p>
 
 ## How it works
+Diagrams of the request, training and deploy flows, with the file behind every step:
+**[FLOW.md](FLOW.md)**.
+
 1. **Model (hostname only).** A gradient boosting model reads 17 features of the hostname (length,
    digits, hyphens, the domain ending, how random the name looks, ...) and returns a phishing
    probability. The hostname is split with the Public Suffix List (tldextract, offline).
@@ -21,6 +31,48 @@ likely phishing, how sure it is, and why.
 
 The verdict bands are: below 0.30 *safe*, 0.30 to 0.70 *suspicious*, 0.70 and above *likely phishing*.
 Every result says whether the model or the well-known list decided.
+
+## Browser extension
+A browser extension for **Chrome and Firefox** (Manifest V3) in [`extension/`](extension/). It is not
+in the Chrome Web Store or on Firefox Add-ons yet; you load it yourself (free).
+
+- **Popup:** click the LureLens icon to see the current page's address, then **Check**. It shows the
+  verdict, the probability, who decided, the top 3 reasons and any warnings.
+- **Right-click:** on any link choose **Check this link with LureLens**; the popup opens and checks it.
+- The address is only sent to the API when you click Check or choose the menu item.
+
+| Permission | Why it is needed |
+|---|---|
+| `activeTab` | Read the address of the tab you are on, only after you click the LureLens icon |
+| `contextMenus` | Add the "Check this link with LureLens" item to the right-click menu |
+| `storage` | Pass the right-clicked link to the popup (session memory, cleared when Chrome closes) and remember light/dark mode |
+
+No host permissions: the extension cannot read your pages. It calls the API at
+`https://lurelens-api.onrender.com`, which allows `chrome-extension://` and `moz-extension://`
+origins (CORS). For Firefox the manifest declares its data use as **browsing activity**, because
+the address you check is sent to the API.
+Fonts and the Lucide icons are bundled, because extensions may not load code from the web.
+
+**Load it in Chrome** (121 or newer):
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the `extension/` folder of this repo.
+4. Pin LureLens from the puzzle-piece menu so its icon stays in the toolbar.
+
+After changing the files, click the reload arrow on its card in `chrome://extensions`.
+
+**Load it in Firefox** (140 or newer):
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and choose `extension/manifest.json`.
+3. Pin LureLens from the puzzle-piece (Extensions) menu in the toolbar.
+
+A temporary add-on is removed when Firefox closes; load it again next time. (A permanent install
+needs a free signature from addons.mozilla.org, not set up yet.) After changing the files, click
+**Reload** on its card in `about:debugging`.
+
+The manifest works in both: Chrome uses `background.service_worker`, Firefox uses
+`background.scripts`, and `browser_specific_settings.gecko` holds the Firefox id
+(`lurelens@rehanix71`) and data notice.
 
 ## Results (test set, phishing class)
 Test set: 65,507 hostnames from registered domains the model never saw during training
@@ -73,7 +125,8 @@ the live site calls the API on Render.
 ## Deploy
 The API runs on Render's free plan (Python web service, settings in `render.yaml`) and the site on
 Vercel (Hobby, free). Both redeploy on every push to `main`. The free API sleeps after 15 idle
-minutes, so the first check after a quiet period takes about a minute. Step-by-step: [DEPLOY.md](DEPLOY.md).
+minutes, so the first check after a quiet period takes about a minute. A free cron-job.org ping to
+`/health` every 10 minutes keeps it awake (see DEPLOY.md). Step-by-step: [DEPLOY.md](DEPLOY.md).
 
 ## Requirements files
 | File | For |
@@ -82,7 +135,7 @@ minutes, so the first check after a quiet period takes about a minute. Step-by-s
 | `app/requirements-dev.txt` | Running the tests (adds pytest and httpx2) |
 | `app/requirements-train.txt` | Retraining the model (adds pandas and ucimlrepo) |
 
-**Tests:**
+**Tests** (also run on every push and pull request by GitHub Actions, `.github/workflows/tests.yml`):
 ```bash
 pip install -r app/requirements-dev.txt
 cd app && python -m pytest
@@ -94,9 +147,12 @@ The first run downloads the dataset with `ucimlrepo` (UCI id 967) into `app/data
 ## Project structure
 ```
 app/            FastAPI API, features, rules, training, tests, saved model and lists
-docs/           Website (HTML, CSS, JavaScript)
+docs/           Website (HTML, CSS, JavaScript); docs/screenshots/ for this README
+extension/      Browser extension for Chrome and Firefox (Manifest V3)
+.github/        GitHub Actions: runs the tests on every push and pull request
 render.yaml     Render settings for the API (free plan)
 DEPLOY.md       How to deploy (Render + Vercel, free tiers)
+FLOW.md         Diagrams: request flow, training flow, deploy flow
 ```
 
 ## Credits

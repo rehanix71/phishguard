@@ -54,6 +54,7 @@
     <div class="container nav-inner">
       <a class="brand" href="#top"><i data-lucide="scan-line" class="icon"></i>LureLens</a>
       <nav class="nav-links" aria-label="Main">
+        <a href="#how" class="nav-text">How it works</a>
         <a href="https://github.com/rehanix71/phishguard" target="_blank" rel="noopener" aria-label="GitHub repository">
           <i data-lucide="github" class="icon"></i>
         </a>
@@ -127,27 +128,90 @@
       </div>
     </section>
 
-    <!-- ===== HOW IT WORKS ===== -->
+    <!-- ===== HOW IT WORKS: the request flow, top to bottom (plain HTML + CSS, no library) ===== -->
     <section class="section" id="how">
       <div class="container">
         <h2 class="section-title">How it works</h2>
-        <ol class="steps">
-          <li class="step">
-            <i data-lucide="link" class="icon"></i>
-            <h3>Paste a link</h3>
-            <p class="muted">The URL is checked by the LureLens API and not stored.</p>
-          </li>
-          <li class="step">
-            <i data-lucide="scale" class="icon"></i>
-            <h3>Two checks</h3>
-            <p class="muted">A machine learning model reads the hostname. Simple rules read the whole URL.</p>
-          </li>
-          <li class="step">
-            <i data-lucide="shield-check" class="icon"></i>
-            <h3>Clear verdict</h3>
-            <p class="muted">Safe, suspicious or likely phishing, with the reasons behind it.</p>
-          </li>
-        </ol>
+        <p class="section-lead">What happens when you check a link, from your browser to the answer.</p>
+
+        <div class="flow">
+          <ol class="flow-list">
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="link" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">01</span>You enter a URL</h3>
+                <p class="flow-files"><span class="mono">docs/index.html</span> · <span class="mono">extension/popup.html</span></p>
+                <p class="muted">On this site, or in the browser extension (popup or right-click on a link).</p>
+              </div>
+            </li>
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="send" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">02</span>script.js sends it to the API</h3>
+                <p class="flow-files"><span class="mono">docs/script.js</span> · <span class="mono">extension/popup.js</span></p>
+                <p class="muted">One request, POST /predict, to the LureLens API on Render.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="flow-group">
+            <p class="flow-group-label">API on Render <span class="mono">lurelens-api.onrender.com</span></p>
+            <ol class="flow-list" start="3">
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="server" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">03</span>main.py receives it</h3>
+                <p class="flow-files"><span class="mono">app/main.py</span></p>
+                <p class="muted">Finds the hostname and runs the next three steps.</p>
+              </div>
+            </li>
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="list-checks" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">04</span>rules.py checks the whole URL</h3>
+                <p class="flow-files"><span class="mono">app/rules.py</span></p>
+                <p class="muted">Looks up the well-known sites list and adds warnings: brand names, look-alikes, redirects.</p>
+              </div>
+            </li>
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="scan-line" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">05</span>features.py measures the hostname</h3>
+                <p class="flow-files"><span class="mono">app/features.py</span></p>
+                <p class="muted">Turns the hostname into 17 numbers: length, digits, hyphens, ending, randomness.</p>
+              </div>
+            </li>
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="cpu" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">06</span>The model scores it</h3>
+                <p class="flow-files"><span class="mono">app/model/lurelens_model.joblib</span></p>
+                <p class="muted">A gradient boosting model turns the 17 numbers into a phishing probability.</p>
+              </div>
+            </li>
+            <li class="flow-step">
+              <span class="flow-icon"><i data-lucide="scale" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">07</span>Verdict, probability, reasons</h3>
+                <p class="flow-files"><span class="mono">app/main.py</span></p>
+                <p class="muted">The well-known list decides for popular sites without serious warnings; otherwise the model does.</p>
+              </div>
+            </li>
+            </ol>
+          </div>
+
+          <ol class="flow-list" start="8">
+            <li class="flow-step flow-last">
+              <span class="flow-icon"><i data-lucide="shield-check" class="icon"></i></span>
+              <div class="flow-body">
+                <h3><span class="flow-num mono">08</span>Shown on the page</h3>
+                <p class="flow-files"><span class="mono">docs/script.js</span> · <span class="mono">extension/popup.js</span></p>
+                <p class="muted">The result card shows the verdict, the top 3 reasons and any warnings.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <p class="flow-more muted">More detail, with diagrams: <a href="https://github.com/rehanix71/phishguard/blob/main/FLOW.md" target="_blank" rel="noopener">FLOW.md</a></p>
       </div>
     </section>
 

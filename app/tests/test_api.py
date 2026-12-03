@@ -35,6 +35,7 @@ def test_bad_input_rejected():
     "http://127.0.0.1:5500",                           # Live Server
     "http://localhost:8080",
     "chrome-extension://abcdefghijklmnopabcdefghijklmnop",  # the browser extension
+    "moz-extension://3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c",  # the extension in Firefox
 ])
 def test_cors_allows_site_and_localhost(origin):
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
@@ -53,6 +54,9 @@ def test_cors_allows_site_and_localhost(origin):
     "chrome-extension://abcdefghijklmnopabcdefghijklmnopq",  # 33 letters
     "chrome-extension://zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",   # ids only use letters a-p
     "chrome-extension://abcdefghijklmnopabcdefghijklmnop.evil.com",
+    "moz-extension://not-a-uuid",
+    "moz-extension://3F2B8C1E-9A4D-4E7B-8C2A-1D5E6F7A8B9C",  # Firefox ids are lower case
+    "moz-extension://3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c.evil.com",
 ])
 def test_cors_blocks_other_sites(origin):
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
@@ -124,5 +128,26 @@ def test_cors_extension_id_from_chrome():
     digest = hashlib.sha256(b"/home/user/lurelens/extension").hexdigest()[:32]
     ext_id = "".join(chr(ord("a") + int(c, 16)) for c in digest)
     origin = "chrome-extension://" + ext_id
+    r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
+    assert r.headers.get("access-control-allow-origin") == origin
+
+
+def test_same_site_login_redirect_uses_well_known_list():
+    """facebook.com/login/?next=<facebook.com> was blocked from the list by the redirect rule."""
+    r = check("https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2F")
+    assert r["verdict"] == "safe" and r["verdict_source"] == "well_known_list"
+    assert not any(w["id"] == "redirect" for w in r["warnings"])
+
+
+def test_redirect_to_other_site_still_blocks_well_known_list():
+    r = check("https://www.facebook.com/login/?next=https%3A%2F%2Fevil.example%2Flogin")
+    assert r["verdict_source"] == "model"
+    assert any(w["id"] == "redirect" for w in r["warnings"])
+
+
+def test_cors_firefox_extension_uuid():
+    """Firefox gives every installed copy a random UUID: moz-extension://<uuid>."""
+    import uuid
+    origin = "moz-extension://" + str(uuid.uuid4())
     r = client.post("/predict", json={"url": "github.com"}, headers={"Origin": origin})
     assert r.headers.get("access-control-allow-origin") == origin

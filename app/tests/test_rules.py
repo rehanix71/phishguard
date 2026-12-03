@@ -86,6 +86,27 @@ def test_no_false_alarm(url):
                         "redirect", "no_https"}
 
 
+@pytest.mark.parametrize("url", [
+    # login pages that send you back to the same site after signing in
+    "https://www.facebook.com/login/?next=https%3A%2F%2Fwww.facebook.com%2F",
+    "https://accounts.google.com/ServiceLogin?continue=https://mail.google.com/mail/",
+    "https://www.amazon.com/ap/signin?openid.return_to=https://www.amazon.com/",
+    "https://m.facebook.com/l/https://www.facebook.com/groups",
+])
+def test_same_site_redirect_is_not_a_warning(url):
+    assert "redirect" not in ids(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.facebook.com/login/?next=https%3A%2F%2Fevil.example%2Flogin",
+    "https://www.facebook.com/login/?next=https://facebook.com.evil.io/x",  # look-alike host
+    "https://www.google.com/url?q=www.other-site.com/login",
+    "https://example.org/go?to=https://",                                   # unparseable target
+])
+def test_other_site_redirect_still_warns(url):
+    assert "redirect" in ids(url)
+
+
 def test_warnings_sorted_by_severity():
     order = {"high": 0, "medium": 1, "low": 2}
     warnings = check_url("http://user@192.168.1.5:8080/login/verify.exe")[1]

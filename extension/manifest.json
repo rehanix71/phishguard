@@ -6,8 +6,23 @@
   "description": "Check if a page or link looks like phishing, and why. A second opinion, not a security product.",
   "author": "Muhammad Rehan",
   "homepage_url": "https://checklure.vercel.app",
-  "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "contextMenus", "storage"],
+  "minimum_chrome_version": "121",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "lurelens@rehanix71",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage"
+  ],
   "action": {
     "default_title": "Check this page with LureLens",
     "default_popup": "popup.html",
@@ -19,7 +34,10 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
   },
   "icons": {
     "16": "icons/icon16.png",

@@ -1,0 +1,31 @@
+# Runs the API tests (app/tests) on every push and pull request.
+# Free on public repositories. The badge at the top of README.md shows the result.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"   # same as training and Render
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+
+      - name: Install test requirements
+        run: pip install -r requirements-dev.txt
+
+      - name: Run tests
+        run: python -m pytest -q

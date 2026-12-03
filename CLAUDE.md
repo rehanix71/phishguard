@@ -12,6 +12,26 @@
   `DEPLOY.md`. Hugging Face Docker Spaces are paid for this account: do not use them.
 - If either address changes, update `docs/script.js` (PUBLIC_API_URL), `docs/index.html` (share
   tags), `app/main.py` (CORS), README, DEPLOY.md and this file.
+- Tests: `app/tests` (pytest). GitHub Actions (`.github/workflows/tests.yml`) runs them on every
+  push and pull request; the badge is at the top of README.
+
+## Browser extension (`extension/`)
+- One Manifest V3 extension for **Chrome (121+) and Firefox (140+)**: `background` lists both
+  `service_worker` (Chrome) and `scripts` (Firefox); `browser_specific_settings.gecko` holds the
+  Firefox id `lurelens@rehanix71`, `strict_min_version` and `data_collection_permissions`
+  (`browsingActivity`).
+- Popup: current tab URL + Check; verdict, probability, who decided, top 3 reasons, warnings.
+  Right-click "Check this link with LureLens" saves the link in `chrome.storage.session` and opens
+  the popup. Only send a URL to the API when the user clicks Check or the menu item.
+- Permissions are only `activeTab` (read the current tab URL after the icon is clicked),
+  `contextMenus` (the right-click item) and `storage` (hand the link to the popup, remember the
+  theme). No host permissions; do not add more without a clear reason.
+- The API CORS (`app/main.py`) allows `chrome-extension://<32 letters a-p>` and
+  `moz-extension://<uuid>`; keep the tests for both.
+- Same design rules as the site. Fonts (woff2 + OFL licences) and Lucide icons (`icons.js`) are
+  bundled because extensions may not load code from the web. No innerHTML for API text.
+- Load: Chrome `chrome://extensions` → Developer mode → Load unpacked → `extension/`. Firefox
+  `about:debugging#/runtime/this-firefox` → Load Temporary Add-on → `extension/manifest.json`.
 
 ## Working rules
 - After every step, update PROGRESS.md to match the repo and remove anything that no longer exists.
@@ -84,7 +104,9 @@ A verdict never relies on colour alone: always show an icon and a text label nex
 1. **Hero**: short headline and the URL checker (with a few example URLs)
 2. **Result card**: verdict, probability and who decided, top reasons, and rule warnings
    (warnings only when there are any)
-3. **How it works**: 3 short steps
+3. **How it works** (linked in the header): a flow diagram in plain HTML/CSS, 8 steps from the
+   URL to the result (site/extension → script.js → main.py → rules.py → features.py → model →
+   verdict → page), one short line and the file name under each step. Details in `FLOW.md`.
 4. **Footer**: author (Muhammad Rehan), GitHub link and the dataset credit
 
 No stats strip, dataset numbers, Model & limits section, tech stack or long text on the page.

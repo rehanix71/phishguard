@@ -283,6 +283,10 @@ def rule_warnings(url):
     embedded = re.search(r"(?:https?:)?//(?:[a-z0-9-]+\.)+[a-z]{2,}\S*", path[1:], re.I)
     if embedded:  # e.g. /redirect/https://evil.example/login
         targets.append(embedded.group(0).split("//", 1)[1])
+    # A link back to the same site is normal (login pages: facebook.com/login/?next=
+    # https://www.facebook.com/). Only a different registered domain hides the real
+    # destination. A target we cannot parse still counts, to stay on the safe side.
+    targets = [t for t in targets if not (reg and parse_host(normalize_host(t))["registered"] == reg)]
     if targets:
         out.append(warning("redirect", "medium",
                            f"The URL forwards to another address ({targets[0][:80]}). "
