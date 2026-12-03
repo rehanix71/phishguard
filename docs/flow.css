@@ -139,10 +139,12 @@
 .lf-panel {
   position: relative; z-index: 2; margin: var(--s-3) 0 0 calc(var(--lf-pad) + var(--lf-icon) + var(--s-2));
   padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  animation: lf-open 0.3s ease-out;
 }
+/* flow.js opens and closes the box by animating this wrapper's height (same time and easing for
+   every box), so the boxes below slide instead of jumping. flow-root keeps the panel's margin inside. */
+.lf-panel-wrap { display: flow-root; }
+.lf-panel-wrap.is-moving { overflow: hidden; }
 .lf-zone-api .lf-panel { background: var(--bg); }
-@keyframes lf-open { from { opacity: 0; transform: translateY(-4px); } }
 /* words start dim grey and turn full white one by one, like reading */
 /* reading position: not read yet = dim grey, read = full text colour,
    the current word = accent with a soft highlighter marker behind it

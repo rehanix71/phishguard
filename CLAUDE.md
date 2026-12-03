@@ -131,11 +131,13 @@ characters) wide.
    travels between them (label under the dot). Guided reading mode: Start moves the dot to a box;
    only that box is highlighted (thick border, bigger bold icon and title; others fade to 40%,
    done steps get a check mark; a big "Step 5 of 8: rules.py" label above). The box opens and its
-   text appears under it, lighting up word by word (dim grey to white, 180 ms a word at Normal, a pause
-   after full stops); when it is all lit, wait 1.5 s, close the box, travel on. The text has 3
+   text appears under it, lighting up word by word (dim grey to white, a pause after full stops); when it
+   is all lit, wait, then the same transition every time: box closes -> dot travels (same time for
+   any distance) -> next box opens -> words start, one easing, no jumps (the box height animates,
+   one smooth scroll keeps it in view). The text has 3
    parts in very simple English (what it does, like in real life, what it found for this URL)
-   with the real API data. Controls: Start/Pause, Next step, Previous, Restart, speed Slow (300 ms) /
-   Normal (180 ms, default) / Fast (110 ms) / Very fast (70 ms); clicking a box jumps there and reads it. 3 examples
+   with the real API data. Controls: Start/Pause, Next step, Previous, Restart, speed Slow /
+   Normal (default) / Fast, which sets ms per word, wait, travel and box time (table in FLOW.md); clicking a box jumps there and reads it. 3 examples
    (phishing, safe by list, suspicious) and a box for any URL; live API first, saved answers from
    `docs/flow-samples.js` if it is asleep. With prefers-reduced-motion: no moving dot and no word
    animation, all text shown at once. `docs/flow.html` is the offline single-file copy. After changing

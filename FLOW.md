@@ -21,9 +21,31 @@ The box opens and its explanation appears right under it. The words start dim gr
 white (black in light mode) one by one, like reading a book. The current word is shown in an amber
 accent with a soft highlighter marker behind it, and the active box's border and the moving dot use
 the same accent, so the eye follows one colour. This accent (`--guide`, `--guide-mark` in
-`style.css`) is used only here, never for verdicts. Speed: 180 ms a word at the default Normal
-speed (about 330 words a minute), with a short pause after a full stop. When all the text is lit, it waits 1.5 seconds, the box closes and the dot
-travels to the next box. This repeats until the result is shown.
+`style.css`) is used only here, never for verdicts. There is a short pause after a full stop. When
+all the text is lit, it waits a moment, then moves on (see Speeds and transitions below). This
+repeats until the result is shown.
+
+### Speeds and transitions
+
+Every move from one box to the next looks the same, always in this order: **the box closes → the
+dot travels → the next box opens → the words start**. Every part uses the same easing, the dot's
+travel takes the same time however far apart the boxes are, and every box opens and closes the same
+way. The speed you pick sets the reading and the transition:
+
+| Speed | Per word | Wait after the last word | Dot travel | Box open / close |
+|---|---|---|---|---|
+| Slow | 180 ms | 0.5 s | 0.5 s | 0.3 s |
+| Normal (default) | 110 ms | 0.3 s | 0.35 s | 0.2 s |
+| Fast | 70 ms | 0.15 s | 0.25 s | 0.15 s |
+
+The pause after a full stop is 1.6 word-times, so it also follows the speed. Next step, Previous
+and clicking a box use the same transition, just without the wait.
+
+No jumps: a box opens and closes by growing or shrinking its height (`.lf-panel-wrap`), so the
+boxes below slide instead of jumping. While the dot travels and the box opens, the page scrolls
+smoothly (one eased scroll) so the active box and its text stay in view; if you scroll yourself,
+it stops helping. flow.js sends an `lf:phase` event at each part of a transition (close, closed,
+travel, open, read, read-done); the browser test uses it to time every transition.
 
 The explanation has 3 parts in very simple English: **what it does**, **like in real life** (an
 everyday comparison) and **what it found** for this URL (real data). The raw data sits next to them
@@ -45,12 +67,10 @@ everyday comparison) and **what it found** for this URL (real data). The raw dat
 - **Data:** the flow asks the live API. If the API is asleep or offline (an example waits 12
   seconds, any other URL up to 90), the examples use saved answers from `docs/flow-samples.js`.
 - **Controls:** Start / Pause (then Continue, and Start again at the end), Next step, Previous,
-  Restart, and a reading speed: Slow (300 ms a word), Normal (180 ms, the default), Fast (110 ms)
-  or Very fast (70 ms). The pause after a full stop is 1.6 word-times, so it scales with the
-  speed. Clicking any box jumps there and reads its text; Next step and Previous do the same. The dot takes 1.2
-  seconds to move between boxes.
+  Restart, and a speed: Slow, Normal (the default) or Fast (timings in the table above). Clicking
+  any box jumps there and reads its text; Next step and Previous do the same.
 - **Reduced motion:** if your system asks for less motion, the dot does not move and there is no
-  word animation: each box opens with all its text shown at once. Start still moves on by itself,
+  word animation: boxes open and close at once and all the text is shown. Start still moves on by itself,
   after the time the text would take to read.
 - **Screen sizes:** the same on every screen: one column of boxes (up to 860px wide), and the
   explanation opens under the active box. The step label stays in view while you scroll.

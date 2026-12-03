@@ -74,7 +74,6 @@
   const SHOWN_FEATURES = ["HostLength", "NoOfDigitsInHost", "NoOfHyphensInHost", "NoOfSubDomain",
                           "SuffixLegitimateProb", "DomainEntropy"];
 
-  const TRAVEL_MS = 1200;     // packet moving between two boxes (slow enough to follow)
   const EXAMPLE_WAIT_MS = 12000; // examples fall back to the saved answer after this
   const CUSTOM_WAIT_MS = 90000;  // any URL: the free API can take a minute to wake up
 
@@ -224,14 +223,24 @@
 
   /* ---------- The component: a guided reading mode ----------
      Start: the packet goes to a box, the box opens and its text lights up word by word
-     (dim grey -> full white, 180 ms a word at Normal, a short pause after a full stop).
-     When the text is fully lit, wait 1.5 s, close the box and travel to the next one.
+     (dim grey -> full white, at the chosen speed, a short pause after a full stop).
+     When the text is fully lit, wait a moment, close the box and travel to the next one.
      Reduced motion: no moving packet and no word animation; the text shows at once. */
-  // ms per word; Normal (the default) is about 330 words a minute
-  const SPEEDS = { slow: 300, normal: 180, fast: 110, veryfast: 70 };
-  const SPEED_LABELS = { slow: "Slow", normal: "Normal", fast: "Fast", veryfast: "Very fast" };
-  const STOP_PAUSE = 1.6;   // after a full stop, wait this many word-times instead of one (scales with the speed)
-  const NEXT_WAIT_MS = 1500; // all text lit -> wait, then move on
+  /* The speed sets the reading and every part of a transition. A transition always runs in the
+     same order with the same easing: the box closes -> the dot travels -> the next box opens ->
+     the words start. The travel takes the same time for every distance.
+       word:   ms per word (a full stop waits STOP_PAUSE word-times)
+       wait:   all text lit -> wait, then move on (only when playing; not for Next/Previous/click)
+       travel: the dot moving to the next box
+       box:    a box opening or closing */
+  const SPEEDS = {
+    slow:   { label: "Slow",   word: 180, wait: 500, travel: 500, box: 300 },
+    normal: { label: "Normal", word: 110, wait: 300, travel: 350, box: 200 },
+    fast:   { label: "Fast",   word: 70,  wait: 150, travel: 250, box: 150 },
+  };
+  const STOP_PAUSE = 1.6;
+  const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";   // one easing for every part of a transition
+  const easeJs = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // about the same curve
 
   function mount(root, opts) {
     if (!root) return;
@@ -245,7 +254,9 @@
       reading: false,     // words are lighting up now
       word: 0,            // next word to light in this step
       words: [],          // the word spans of this step, in reading order
-      traveling: false, target: null, raf: 0, timer: 0,
+      traveling: false, target: null, timer: 0,
+      seq: 0,             // every transition gets a number; a newer one cancels the older one
+      readOnArrive: false, boxAnim: null, packetAnim: null, scrollRaf: 0,
       speed: "normal", request: 0, controller: null,
       userDriven: false,  // scroll the open box into view only after the user did something
     };
@@ -299,12 +310,12 @@
     const restartBtn = button("", "rotate-ccw", "Restart");
     controls.append(playBtn, prevBtn, nextBtn, restartBtn);
 
-    // speed: Slow / Normal / Fast / Very fast
+    // speed: Slow / Normal / Fast
     const speedGroup = el("div", "lf-speed");
     speedGroup.setAttribute("role", "group");
     speedGroup.setAttribute("aria-label", "Reading speed");
     const speedBtns = Object.keys(SPEEDS).map((key) => {
-      const b = button("lf-speed-btn", null, SPEED_LABELS[key]);
+      const b = button("lf-speed-btn", null, SPEEDS[key].label);
       b.setAttribute("aria-pressed", String(key === st.speed));
       b.addEventListener("click", () => {
         st.speed = key;
@@ -382,6 +393,9 @@
     // the explanation: opens under the active box
     const panel = el("div", "lf-panel");
     panel.setAttribute("aria-live", "polite");
+    // the wrapper is what opens and closes (its height), so the page below moves smoothly
+    const wrap = el("div", "lf-panel-wrap");
+    wrap.append(panel);
 
     /* --- geometry: lines between the icon centres --- */
     function center(i) {
@@ -412,8 +426,8 @@
         st.words.push(span);
       });
     }
-    function renderPanel() {
-      const c = stepContent(st.step, st.data, st.meta);
+    function renderPanel(i) {
+      const c = stepContent(i, st.data, st.meta);
       panel.replaceChildren();
       st.words = [];
       st.word = 0;
@@ -461,7 +475,7 @@
       const w = st.words[st.word++];
       w.classList.add("is-lit");
       markCurrent(w);
-      const per = SPEEDS[st.speed];
+      const per = SPEEDS[st.speed].word;
       st.timer = setTimeout(readNext, /[.!?:]$/.test(w.textContent) ? per * STOP_PAUSE : per);
     }
     function startReading() {
@@ -469,7 +483,7 @@
       st.reading = true;
       if (reduce.matches) {
         // no word animation: show it all, and give the time it would take to read
-        const time = st.words.length * SPEEDS[st.speed];
+        const time = st.words.length * SPEEDS[st.speed].word;
         lightAll();
         st.timer = setTimeout(() => { st.reading = false; afterRead(); updateButtons(); }, st.playing ? time : 0);
       } else {
@@ -478,23 +492,26 @@
       updateButtons();
     }
     function afterRead() {
+      phase("read-done", st.step);
       if (!st.playing) return;
       if (st.step >= last) { setPlaying(false); return; }
-      st.timer = setTimeout(() => travelTo(st.step + 1, true), NEXT_WAIT_MS);
+      st.timer = setTimeout(() => travelTo(st.step + 1, true), SPEEDS[st.speed].wait);
     }
 
     /* --- moving through the steps --- */
+    const motion = () => !reduce.matches;
+    // tells the browser test (and anyone listening) where a transition is
+    function phase(name, i) {
+      root.dispatchEvent(new CustomEvent("lf:phase", { detail: { phase: name, step: i, speed: st.speed, t: performance.now() } }));
+    }
     // the big label shows where the packet is going
     function setNow(i) {
       nowCount.textContent = "Step " + (i + 1) + " of " + NODES.length + ": ";
       nowName.textContent = NODES[i].name;
       nowName.className = "lf-now-name" + (NODES[i].mono ? " mono" : "");
     }
-    function arrive(i, read) {
-      cancelAnimationFrame(st.raf);
-      st.traveling = false;
-      st.target = null;
-      packet.hidden = true;
+    // the box the packet is at: highlight, check marks, the result box's verdict icon
+    function setStep(i) {
       st.step = i;
       setNow(i);
       nodeEls.forEach((n, k) => {
@@ -502,53 +519,156 @@
         n.li.classList.toggle("is-active", k === i);
         if (k === i) n.btn.setAttribute("aria-current", "step"); else n.btn.removeAttribute("aria-current");
       });
-      // the result box takes the verdict's icon and colour once the packet is back
       const r = nodeEls[last];
       const v = VERDICTS[st.data.verdict];
       r.icon.className = "lf-icon" + (i === last ? " " + st.data.verdict : "");
       r.icon.replaceChildren(icon(i === last ? v.icon : NODES[last].icon));
-      renderPanel();
-      nodeEls[i].li.append(panel);   // open the box
       layoutLines();
-      if (st.userDriven) {
-        nodeEls[i].li.scrollIntoView({ block: "nearest", behavior: reduce.matches ? "auto" : "smooth" });
-      }
-      if (read) startReading();
-      updateButtons();
     }
 
-    function travelTo(next, read) {
-      if (next < 0 || next > last) return;
+    // the box: its wrapper grows from 0 to the panel's height, or shrinks back to 0
+    function fullHeight() {
+      const old = wrap.style.height;
+      wrap.style.height = "auto";
+      const h = wrap.getBoundingClientRect().height;
+      wrap.style.height = old;
+      return h;
+    }
+    function animateBox(to) {
+      const full = fullHeight() || 1;
+      const from = wrap.getBoundingClientRect().height;   // also right in the middle of an animation
+      if (st.boxAnim) st.boxAnim.cancel();
+      wrap.classList.add("is-moving");
+      wrap.style.height = to + "px";
+      wrap.style.opacity = String(Math.min(1, to / full));
+      if (!motion() || Math.abs(from - to) < 0.5) return Promise.resolve(true);
+      st.boxAnim = wrap.animate(
+        [{ height: from + "px", opacity: Math.min(1, from / full) }, { height: to + "px", opacity: Math.min(1, to / full) }],
+        { duration: SPEEDS[st.speed].box, easing: EASE });
+      return st.boxAnim.finished.then(() => true, () => false);
+    }
+    async function closeBox() {
+      if (!wrap.isConnected) return true;
+      const done = await animateBox(0);
+      if (done) wrap.remove();
+      return done;
+    }
+    async function openBox() {
+      const done = await animateBox(fullHeight());
+      if (done) { wrap.style.height = ""; wrap.style.opacity = ""; wrap.classList.remove("is-moving"); }
+      return done;
+    }
+    // show a step at once, with no transition (first load)
+    function showNow(i) {
+      st.seq++;
+      if (st.boxAnim) st.boxAnim.cancel();
+      if (st.packetAnim) st.packetAnim.cancel();
+      packet.hidden = true;
+      st.traveling = false; st.target = null;
+      renderPanel(i);
+      wrap.style.height = ""; wrap.style.opacity = ""; wrap.classList.remove("is-moving");
+      nodeEls[i].li.append(wrap);
+      setStep(i);
+    }
+
+    // the dot: always the same time and easing, whatever the distance
+    function packetPos() {
+      const m = new DOMMatrixReadOnly(getComputedStyle(packet).transform);
+      return { x: m.m41, y: m.m42 };
+    }
+    function movePacket(a, b) {
+      if (st.packetAnim) st.packetAnim.cancel();
+      const ta = "translate(" + a.x + "px," + a.y + "px)", tb = "translate(" + b.x + "px," + b.y + "px)";
+      packet.hidden = false;
+      packet.style.transform = tb;
+      st.packetAnim = packet.animate([{ transform: ta }, { transform: tb }], { duration: SPEEDS[st.speed].travel, easing: EASE });
+      return st.packetAnim.finished.then(() => true, () => false);
+    }
+
+    // keep the next box and its text in view: one smooth scroll while the dot travels and the box opens
+    function scrollTarget(li) {
+      const margin = parseFloat(getComputedStyle(li).scrollMarginTop) || 0;
+      const r = li.getBoundingClientRect();
+      const bottom = r.bottom + fullHeight();   // where the open box will end
+      let dy = 0;
+      if (r.top < margin) dy = r.top - margin;
+      else if (bottom > innerHeight - 16) dy = Math.min(bottom - (innerHeight - 16), r.top - margin);
+      return scrollY + dy;
+    }
+    function smoothScroll(toY, ms) {
+      cancelAnimationFrame(st.scrollRaf);
+      const fromY = scrollY;
+      if (Math.abs(toY - fromY) < 1) return;
+      const jump = (y) => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        window.scrollTo({ top: Math.max(0, Math.min(max, y)), behavior: "instant" });
+      };
+      if (!motion()) { jump(toY); return; }
+      const t0 = performance.now();
+      const frame = (now) => {
+        const t = Math.min(1, (now - t0) / ms);
+        jump(fromY + (toY - fromY) * easeJs(t));
+        if (t < 1) st.scrollRaf = requestAnimationFrame(frame);
+      };
+      st.scrollRaf = requestAnimationFrame(frame);
+    }
+    // the reader scrolls by hand: stop helping
+    ["wheel", "touchstart", "keydown"].forEach((type) =>
+      window.addEventListener(type, () => cancelAnimationFrame(st.scrollRaf), { passive: true }));
+
+    // one transition, always in this order: box closes -> dot travels -> next box opens -> words start
+    async function travelTo(next, read) {
+      if (!st.data || next < 0 || next > last) return;
+      const token = ++st.seq;
+      const live = () => token === st.seq;
       clearTimeout(st.timer);
       st.reading = false;
-      const from = st.step;
-      panel.remove();               // close the box the packet leaves
-      layoutLines();
-      if (reduce.matches || from === next) { arrive(next, read); return; }
-      const a = center(from), b = center(next);
-      nodeEls[from].li.classList.remove("is-active");
-      if (next > from) nodeEls[from].li.classList.add("is-done");
+      markCurrent(null);
       st.traveling = true;
       st.target = next;
-      setNow(next);
-      packet.hidden = false;
-      const t0 = performance.now();
-      const step = (now) => {
-        const t = Math.min(1, (now - t0) / TRAVEL_MS);
-        const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // ease in-out
-        packet.style.transform = "translate(" + (a.x + (b.x - a.x) * e) + "px," + (a.y + (b.y - a.y) * e) + "px)";
-        if (t < 1) st.raf = requestAnimationFrame(step);
-        else arrive(next, read);
-      };
-      st.raf = requestAnimationFrame(step);
+      st.readOnArrive = read;
       updateButtons();
+
+      // 1. the open box closes
+      phase("close", st.step);
+      if (!(await closeBox()) || !live()) return;
+      phase("closed", st.step);
+
+      // 2. the dot travels
+      const from = st.step;
+      const start = packet.hidden ? center(from) : packetPos();   // a newer click starts where the dot is
+      nodeEls.forEach((n, k) => { n.li.classList.remove("is-active"); n.li.classList.toggle("is-done", k < next); });
+      setNow(next);
+      renderPanel(next);
+      wrap.classList.add("is-moving");
+      wrap.style.height = "0px"; wrap.style.opacity = "0";
+      nodeEls[next].li.append(wrap);              // still closed: nothing moves yet
+      const sp = SPEEDS[st.speed];
+      if (st.userDriven) smoothScroll(scrollTarget(nodeEls[next].li), sp.travel + sp.box);
+      const end = center(next);
+      phase("travel", next);
+      if (motion() && (from !== next || !packet.hidden)) {
+        if (!(await movePacket(start, end)) || !live()) return;
+      }
+      if (st.packetAnim) st.packetAnim.cancel();
+      packet.hidden = true;
+
+      // 3. the next box opens
+      setStep(next);
+      phase("open", next);
+      if (!(await openBox()) || !live()) return;
+      st.traveling = false;
+      st.target = null;
+
+      // 4. the words start
+      phase("read", next);
+      if (st.readOnArrive) startReading(); else updateButtons();
     }
 
-    // jump to a step (a click on a box, Next, Previous) and read its text
+    // jump to a step (a click on a box, Next, Previous): the same transition, without the wait
     function goTo(i, userAction) {
       if (!st.data || i < 0 || i > last) return;
       if (userAction) st.userDriven = true;
-      if (st.traveling) { cancelAnimationFrame(st.raf); arrive(st.target, false); }
       travelTo(i, true);
     }
     function setPlaying(on) {
@@ -559,14 +679,14 @@
     function pause() {
       setPlaying(false);
       st.reading = false;
+      st.readOnArrive = false;   // a running transition still finishes, but the words wait
       clearTimeout(st.timer);
-      if (st.traveling) { cancelAnimationFrame(st.raf); arrive(st.target, false); }
       updateButtons();
     }
     function start() {
       st.userDriven = true;
       setPlaying(true);
-      if (st.traveling) return;                           // already on its way
+      if (st.traveling) { st.readOnArrive = true; updateButtons(); return; } // already on its way
       if (st.step >= last && fullyRead()) { travelTo(0, true); return; } // finished: start again
       if (fullyRead()) afterRead();                        // this step is read: move on
       else startReading();                                 // carry on reading where it stopped
@@ -602,7 +722,7 @@
       st.meta = meta;
       packetTag.textContent = data.host.length > 28 ? data.host.slice(0, 27) + "…" : data.host;
       exButtons.forEach((b, k) => b.setAttribute("aria-pressed", String(EXAMPLES[k].url === data.url)));
-      arrive(0, false);
+      showNow(0);
       if (autoStart) { setPlaying(true); startReading(); }
     }
 
